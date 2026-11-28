@@ -6,7 +6,7 @@
 
 ::deep .settings-label,
 ::deep .settings-control {
-    font-family: Inter, sans-serif;
+    font-family: var(--mud-typography-default-family);
     min-width: 0;
 }
 
