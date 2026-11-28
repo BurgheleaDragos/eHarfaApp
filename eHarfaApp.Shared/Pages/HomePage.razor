@@ -9,7 +9,9 @@
     <MudContainer >
         <MudTextField
             T="string"
-            bind-Value="Search"
+            @bind-Value="Search"
+            Immediate="true"
+            Clearable="true"
             Label="Cautare"
             Adornment="Adornment.End"
             AdornmentIcon="@Icons.Material.Outlined.Search" />

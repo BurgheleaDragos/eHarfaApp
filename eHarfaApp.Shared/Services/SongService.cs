@@ -1,4 +1,5 @@
 using eHarfaApp.Shared.DAL;
+using eHarfaApp.Shared.Helper;
 using MudBlazor;
 
 namespace eHarfaApp.Shared.Services;
@@ -27,6 +28,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
 
         await using var connection = sqliteDatabase.CreateConnection();
         await connection.OpenAsync().ConfigureAwait(false);
+        connection.CreateFunction<string?, string>("normalize_text", TextNormalizer.Normalize, isDeterministic: true);
 
         var categories = await GetCategoriesFromDatabaseAsync().ConfigureAwait(false);
         var categoryLookup = categories.ToDictionary(category => category.Id, StringComparer.OrdinalIgnoreCase);
@@ -50,11 +52,11 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                 """
                 SELECT Id, Title, Scale, CategoryId
                 FROM Songs
-                WHERE CategoryId = @CategoryId AND (LOWER(Title) LIKE @Search OR LOWER(Content) LIKE @Search)
+                WHERE CategoryId = @CategoryId AND normalize_text(Title) LIKE @Search ESCAPE '\'
                 ORDER BY CAST(Id AS INTEGER), Id;
                 """;
             command.Parameters.AddWithValue("@CategoryId", categoryId);
-            command.Parameters.AddWithValue("@Search", $"%{searchTerm.ToLowerInvariant()}%");
+            command.Parameters.AddWithValue("@Search", $"%{TextNormalizer.EscapeLikePattern(TextNormalizer.Normalize(searchTerm.Trim()))}%");
         }
 
         categoryLookup.TryGetValue(categoryId, out var category);
