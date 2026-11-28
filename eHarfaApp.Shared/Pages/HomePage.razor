@@ -2,11 +2,11 @@
 @using eHarfaApp.Shared.Services
 @inject IFormFactor FormFactor
 
-<section>
+<section class="home-page">
     <PageTitle>@PageTitle</PageTitle>
     <SectionContent SectionName="page-title">@PageTitle</SectionContent>
 
-    <MudContainer >
+    <MudContainer Class="home-container">
         <MudTextField
             T="string"
             @bind-Value="Search"
@@ -21,7 +21,6 @@
                 ApplyEffectsToContainer="true"
                 Class="mt-2"
                 TabPanelsClass="py-0"
-                Style="height:75vh;"
                 Border="false"
                 Centered="true"
                 MinimumTabWidth="160px"
@@ -31,11 +30,11 @@
                 @foreach (var category in Categories)
                 {
                     <MudTabPanel ID="@category.Id" Icon="@category.Icon" >
-                        <MudPaper Style="max-height: calc(100vh - 300px);" Class="d-flex align-start overflow-x-auto">
+                        <MudPaper Elevation="0" Outlined="false" Square="true" Class="song-list-paper">
                             <MudList
                                 T="string"
                                 SelectedValueChanged="SelectSong"
-                                Class="align-start full-w2idth"
+                                Class="full-width"
                                 Padding="true"
                                 Color="Color.Info">
                                 <Virtualize Items="GetSongsForPanel(category.Id)" Context="song" OverscanCount="20">
