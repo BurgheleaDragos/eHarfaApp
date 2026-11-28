@@ -73,9 +73,17 @@
 ::deep .mud-main-content {
     padding-right: var(--safe-area-inset-right);
     padding-left: var(--safe-area-inset-left);
-    height: calc(100dvh - var(--safe-area-inset-top)) ;
+    box-sizing: border-box;
+    height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
+}
+
+/* MudAppBar is position: fixed, so the page content has to start below it
+   (status bar inset + toolbar height), otherwise the first elements of every
+   page (e.g. the search input on the home page) are hidden behind the header. */
+::deep .below-appbar {
+    padding-top: calc(env(safe-area-inset-top) + var(--top-bar-height));
 }
 
 ::deep .mud-main-content--with-top-bar {
