@@ -18,6 +18,7 @@ public partial class HomePage: ComponentBase, IDisposable
     private string _search = string.Empty;
     private int _selectedCategory;
     private CancellationTokenSource? _searchDebounce;
+    private int _loadVersion;
 
     private string Search
     {
@@ -127,6 +128,11 @@ public partial class HomePage: ComponentBase, IDisposable
 
     private async Task LoadSelectedCategorySongsAsync()
     {
+        // Several loads can run at the same time (typing, changing category).
+        // Only the most recent one is allowed to update the list, so an older,
+        // slower query can never overwrite newer results.
+        var loadVersion = Interlocked.Increment(ref _loadVersion);
+
         if (Categories.Count == 0)
         {
             CategorySongs = [];
@@ -136,7 +142,12 @@ public partial class HomePage: ComponentBase, IDisposable
         try
         {
             var categoryId = Categories[SelectedCategory].Id;
-            CategorySongs = await SongService.GetSongSummariesFromDatabaseAsync(categoryId, Search).ConfigureAwait(false);
+            var songs = await SongService.GetSongSummariesFromDatabaseAsync(categoryId, Search).ConfigureAwait(false);
+
+            if (loadVersion != Volatile.Read(ref _loadVersion))
+                return;
+
+            CategorySongs = songs;
         }
         catch (Exception ex)
         {
