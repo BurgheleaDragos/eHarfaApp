@@ -30,7 +30,7 @@
                 @foreach (var category in Categories)
                 {
                     <MudTabPanel ID="@category.Id" Icon="@category.Icon" >
-                        <MudPaper Elevation="0" Outlined="false" Square="true" Class="song-list-paper">
+                        <MudPaper @key="_listVersion" Elevation="0" Outlined="false" Square="true" Class="song-list-paper">
                             <MudList
                                 T="string"
                                 SelectedValueChanged="SelectSong"
