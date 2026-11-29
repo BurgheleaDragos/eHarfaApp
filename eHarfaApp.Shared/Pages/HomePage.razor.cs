@@ -158,10 +158,9 @@ public partial class HomePage: ComponentBase, IDisposable
             : [];
     }
 
-    private string GetSongDisplayText(string categoryId, Song song)
+    private static string GetSongDisplayText(Song song)
     {
-        var songs = GetSongsForPanel(categoryId);
-        return $"{songs.IndexOf(song)}. {song.Title}";
+        return $"{song.Number}. {song.Title}";
     }
 
     private void SelectSong(string? arg)

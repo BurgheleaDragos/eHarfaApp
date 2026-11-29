@@ -41,7 +41,7 @@
                                 <Virtualize Items="GetSongsForPanel(category.Id)" Context="song" OverscanCount="20">
                                     <MudListItem
                                         T="string"
-                                        Text="@GetSongDisplayText(category.Id, song)"
+                                        Text="@GetSongDisplayText(song)"
                                         Value="@song.Id">
                                     </MudListItem>
                                 </Virtualize>
