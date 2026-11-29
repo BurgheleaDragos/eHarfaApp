@@ -1,4 +1,5 @@
 using eHarfaApp.Shared.DAL;
+using eHarfaApp.Shared.Helper;
 using MudBlazor;
 
 namespace eHarfaApp.Shared.Services;
@@ -27,35 +28,31 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
 
         await using var connection = sqliteDatabase.CreateConnection();
         await connection.OpenAsync().ConfigureAwait(false);
+        connection.CreateFunction<string?, string>("normalize_text", TextNormalizer.Normalize, isDeterministic: true);
 
         var categories = await GetCategoriesFromDatabaseAsync().ConfigureAwait(false);
         var categoryLookup = categories.ToDictionary(category => category.Id, StringComparer.OrdinalIgnoreCase);
         var songs = new List<Song>();
 
+        // The song number is computed over the whole category before filtering,
+        // so a song keeps the same number in the search results.
         await using var command = connection.CreateCommand();
-        if (string.IsNullOrWhiteSpace(searchTerm))
-        {
-            command.CommandText =
-                """
-                SELECT Id, Title, Scale, CategoryId
+        command.CommandText =
+            """
+            SELECT Id, Title, Scale, CategoryId, Number
+            FROM (
+                SELECT Id, Title, Scale, CategoryId,
+                       ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number
                 FROM Songs
                 WHERE CategoryId = @CategoryId
-                ORDER BY CAST(Id AS INTEGER), Id;
-                """;
-            command.Parameters.AddWithValue("@CategoryId", categoryId);
-        }
-        else
-        {
-            command.CommandText =
-                """
-                SELECT Id, Title, Scale, CategoryId
-                FROM Songs
-                WHERE CategoryId = @CategoryId AND (LOWER(Title) LIKE @Search OR LOWER(Content) LIKE @Search)
-                ORDER BY CAST(Id AS INTEGER), Id;
-                """;
-            command.Parameters.AddWithValue("@CategoryId", categoryId);
-            command.Parameters.AddWithValue("@Search", $"%{searchTerm.ToLowerInvariant()}%");
-        }
+            )
+            WHERE @Search IS NULL OR normalize_text(Title) LIKE @Search ESCAPE '\'
+            ORDER BY Number;
+            """;
+        command.Parameters.AddWithValue("@CategoryId", categoryId);
+        command.Parameters.AddWithValue("@Search", string.IsNullOrWhiteSpace(searchTerm)
+            ? DBNull.Value
+            : $"%{TextNormalizer.EscapeLikePattern(TextNormalizer.Normalize(searchTerm.Trim()))}%");
 
         categoryLookup.TryGetValue(categoryId, out var category);
         category ??= new SongCategory { Id = categoryId, Title = string.Empty, Icon = Icons.Material.Filled.Category };
@@ -70,7 +67,8 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                 Scale = reader.GetString(reader.GetOrdinal("Scale")),
                 Content = null,
                 CategoryId = categoryId,
-                Category = category
+                Category = category,
+                Number = reader.GetInt32(reader.GetOrdinal("Number"))
             });
         }
 
