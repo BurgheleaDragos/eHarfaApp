@@ -16,10 +16,29 @@
             Adornment="Adornment.End"
             AdornmentIcon="@Icons.Material.Outlined.Search" />
         <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="category-tabs">
+            @* The song list is rendered outside MudTabs, in its own scroll
+               container, so its position does not depend on the internal layout
+               of the tab panels: results always start right under the search bar. *@
+            <div @key="_listVersion" class="song-list">
+                <MudList
+                    T="string"
+                    SelectedValueChanged="SelectSong"
+                    Class="full-width"
+                    Padding="true"
+                    Color="Color.Info">
+                    <Virtualize Items="CategorySongs" Context="song" OverscanCount="20">
+                        <MudListItem
+                            T="string"
+                            Text="@GetSongDisplayText(song)"
+                            Value="@song.Id">
+                        </MudListItem>
+                    </Virtualize>
+                </MudList>
+            </div>
+            @* MudTabs is used only as the bottom category bar. *@
             <MudTabs
                 Outlined="false"
                 ApplyEffectsToContainer="true"
-                Class="mt-2"
                 TabPanelsClass="py-0"
                 Border="false"
                 Centered="true"
@@ -29,24 +48,7 @@
             >
                 @foreach (var category in Categories)
                 {
-                    <MudTabPanel ID="@category.Id" Icon="@category.Icon" >
-                        <MudPaper @key="_listVersion" Elevation="0" Outlined="false" Square="true" Class="song-list-paper">
-                            <MudList
-                                T="string"
-                                SelectedValueChanged="SelectSong"
-                                Class="full-width"
-                                Padding="true"
-                                Color="Color.Info">
-                                <Virtualize Items="GetSongsForPanel(category.Id)" Context="song" OverscanCount="20">
-                                    <MudListItem
-                                        T="string"
-                                        Text="@GetSongDisplayText(song)"
-                                        Value="@song.Id">
-                                    </MudListItem>
-                                </Virtualize>
-                            </MudList>
-                        </MudPaper>
-                    </MudTabPanel>
+                    <MudTabPanel ID="@category.Id" Icon="@category.Icon" />
                 }
             </MudTabs>
             <div class="category-navigation" aria-label="Navigare categorii">

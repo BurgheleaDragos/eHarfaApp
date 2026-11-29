@@ -34,31 +34,17 @@
     min-height: 0;
 }
 
-::deep .category-tabs .mud-tabs {
+/* The list takes all the free space and scrolls by itself; the category bar
+   keeps its natural height at the bottom. */
+::deep .category-tabs .song-list {
     flex: 1 1 auto;
     min-height: 0;
-}
-
-::deep .category-tabs .mud-tabs-panels {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
-}
-
-::deep .category-tabs .mud-tabs-panels > * {
-    flex: 1 1 auto;
-    min-height: 0;
-}
-
-::deep .song-list-paper {
-    height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
-    border: none;
-    box-shadow: none;
-    background-color: transparent;
+}
+
+::deep .category-tabs .mud-tabs {
+    flex: 0 0 auto;
 }
 
 ::deep .category-tabs .mud-tabs-scroll-button {
