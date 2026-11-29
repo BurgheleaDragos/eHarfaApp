@@ -17,23 +17,25 @@
             AdornmentIcon="@Icons.Material.Outlined.Search" />
         <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="category-tabs">
             @* The song list is rendered outside MudTabs, in its own scroll
-               container, so its position does not depend on the internal layout
-               of the tab panels: results always start right under the search bar. *@
-            <div @key="_listVersion" class="song-list">
-                <MudList
-                    T="string"
-                    SelectedValueChanged="SelectSong"
-                    Class="full-width"
-                    Padding="true"
-                    Color="Color.Info">
-                    <Virtualize Items="CategorySongs" Context="song" OverscanCount="20">
-                        <MudListItem
-                            T="string"
-                            Text="@GetSongDisplayText(song)"
-                            Value="@song.Id">
-                        </MudListItem>
-                    </Virtualize>
-                </MudList>
+               container, as plain lightweight rows (no Virtualize). Virtualize
+               inserted a miscalculated empty spacer above the rows, which pushed
+               short search results to the middle of the screen. *@
+            <div @key="_listVersion" class="song-list" role="list">
+                @foreach (var song in CategorySongs)
+                {
+                    <div @key="song.Id"
+                         class="song-item mud-typography mud-typography-body1"
+                         role="listitem"
+                         @onclick="() => SelectSong(song.Id)">
+                        @GetSongDisplayText(song)
+                    </div>
+                }
+                @if (CategorySongs.Count == 0 && !string.IsNullOrWhiteSpace(Search))
+                {
+                    <div class="song-list-empty mud-typography mud-typography-body1">
+                        Nicio cântare găsită.
+                    </div>
+                }
             </div>
             @* MudTabs is used only as the bottom category bar. *@
             <MudTabs

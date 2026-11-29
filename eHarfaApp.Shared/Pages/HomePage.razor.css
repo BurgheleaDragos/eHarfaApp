@@ -41,6 +41,23 @@
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    padding-block: 8px;
+}
+
+::deep .song-item {
+    padding: 8px 16px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+::deep .song-item:active {
+    background-color: var(--mud-palette-action-default-hover);
+}
+
+::deep .song-list-empty {
+    padding: 8px 16px;
+    color: var(--mud-palette-text-secondary);
 }
 
 ::deep .category-tabs .mud-tabs {
