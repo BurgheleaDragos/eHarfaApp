@@ -13,15 +13,15 @@
                 @bind-Value="Search"
                 Immediate="true"
                 Clearable="true"
-                Label="Cautare"
+                Label="Căutare"
                 Class="search-field"
                 Adornment="Adornment.End"
                 AdornmentIcon="@Icons.Material.Outlined.Search" />
             <MudIconButton
                 Icon="@Icons.Material.Outlined.Tune"
                 Color="@(_showAdvancedSearch || HasCustomSearchOptions ? Color.Primary : Color.Default)"
-                aria-label="Cautare avansata"
-                title="Cautare avansata"
+                aria-label="Căutare avansată"
+                title="Căutare avansată"
                 OnClick="ToggleAdvancedSearch" />
         </div>
         <MudCollapse Expanded="_showAdvancedSearch" Class="advanced-search-collapse">
@@ -37,7 +37,7 @@
                     T="bool"
                     Value="SearchOptions.IgnoreWordOrder"
                     ValueChanged="OnIgnoreWordOrderChanged"
-                    Label="Ignora ordinea cuvintelor"
+                    Label="Ignoră ordinea cuvintelor"
                     Color="Color.Primary"
                     Dense="true" />
             </div>

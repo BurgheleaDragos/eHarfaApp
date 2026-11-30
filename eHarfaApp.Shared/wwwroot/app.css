@@ -46,7 +46,7 @@
    file is loaded after MudBlazor.min.css, so a hard-coded family here would
    override the theme. */
 html, body {
-    font-family: var(--mud-typography-default-family, 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    font-family: var(--mud-typography-default-family, 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif);
 }
 
 a, .btn-link {

@@ -1,7 +1,7 @@
 @inherits LayoutComponentBase
 
 <style>
-    html { font-size: @(_settings?.FontSize ?? 20)px; }
+    html { font-size: @(_settings?.FontSize ?? 16)px; }
 </style>
 
 <MudThemeProvider Theme="_theme" @bind-IsDarkMode="@_isDarkMode" @ref="_mudThemeProvider"/>
@@ -33,12 +33,8 @@
         <MudDrawer @bind-Open="@_drawerOpen" Class="sidebar" Anchor="Anchor.End">
             <NavMenu/>
         </MudDrawer>
-        <CascadingValue Name="DarkMode" Value="@_isDarkMode">
-            <CascadingValue Name="DarkModeChanged" Value="@OnDarkModeChangedFromSettings">
-                <MudMainContent Class="main below-appbar">
-                    @Body
-                </MudMainContent>
-            </CascadingValue>
-        </CascadingValue>
+        <MudMainContent Class="main below-appbar">
+            @Body
+        </MudMainContent>
     </MudLayout>
 </section>

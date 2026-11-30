@@ -1,9 +1,10 @@
 ﻿@page "/settings"
+@using eHarfaApp.Shared.DAL
 @using Color = MudBlazor.Color
 
 <section>
-    <PageTitle>Setari</PageTitle>
-    <SectionContent SectionName="page-title">Setari</SectionContent>
+    <PageTitle>Setări</PageTitle>
+    <SectionContent SectionName="page-title">Setări</SectionContent>
 
         <MudStack Spacing="3" Class="settings-page ma-4">
             <MudStack Spacing="1">
@@ -46,22 +47,27 @@
             </MudStack>
 
             <MudStack Spacing="1">
-                <MudText 
+                <MudText
                     Class="settings-label"
                     Typo="Typo.body1">
-                    Mod noapte
+                    Temă
                 </MudText>
                 <MudToggleGroup
-                    T="bool"
+                    T="ApplicationColor"
                     SelectionMode="SelectionMode.SingleSelection"
-                    @bind-Value="@NightMode"
+                    Value="@_settings.ApplicationColor"
+                    ValueChanged="OnApplicationColorChanged"
                     FixedContent="false"
                     CheckMark="false"
                     Color="Color.Primary"
                     Class="settings-control">
-                    <MudToggleItem Value="@true" Text="Noapte" />
-                    <MudToggleItem Value="@false" Text="Zi" />
+                    <MudToggleItem Value="@ApplicationColor.Automatic" Text="Automat" />
+                    <MudToggleItem Value="@ApplicationColor.Light" Text="Zi" />
+                    <MudToggleItem Value="@ApplicationColor.Dark" Text="Noapte" />
                 </MudToggleGroup>
+                <MudText Typo="Typo.body2" Class="settings-hint">
+                    Automat: ziua fundal deschis, noaptea fundal închis, după setarea telefonului.
+                </MudText>
             </MudStack>
             
         </MudStack>

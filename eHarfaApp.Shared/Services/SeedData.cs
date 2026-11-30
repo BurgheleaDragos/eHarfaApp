@@ -137,7 +137,7 @@ internal static class SeedData
     {
         return new Settings
         {
-            FontSize = 20,
+            FontSize = 16,
             FontFamily = "INTER",
             ApplicationColor = ApplicationColor.Automatic,
             Contact = contact,
