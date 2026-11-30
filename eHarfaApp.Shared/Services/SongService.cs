@@ -23,20 +23,21 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         return songs.First(song => song.Id == id);
     }
 
-    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string categoryId, string? searchTerm)
+    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string categoryId, string? searchTerm, SearchOptions? options = null)
     {
         await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
 
         await using var connection = sqliteDatabase.CreateConnection();
         await connection.OpenAsync().ConfigureAwait(false);
         connection.CreateFunction<string?, string>("normalize_text", TextNormalizer.Normalize, isDeterministic: true);
+        connection.CreateFunction<string?, string>("normalize_text_with_diacritics", TextNormalizer.NormalizeKeepDiacritics, isDeterministic: true);
 
         var categories = await GetCategoriesFromDatabaseAsync().ConfigureAwait(false);
         var categoryLookup = categories.ToDictionary(category => category.Id, StringComparer.OrdinalIgnoreCase);
         var songs = new List<Song>();
 
         await using var command = connection.CreateCommand();
-        command.CommandText = BuildSongSummariesQuery(command, categoryId, searchTerm);
+        command.CommandText = BuildSongSummariesQuery(command, categoryId, searchTerm, options ?? new SearchOptions());
 
         categoryLookup.TryGetValue(categoryId, out var category);
         category ??= new SongCategory { Id = categoryId, Title = string.Empty, Icon = Icons.Material.Filled.Category };
@@ -65,11 +66,15 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
     /// song. The song number is computed over the whole category before
     /// filtering, so a song keeps the same number in the search results.
     /// </summary>
-    private static string BuildSongSummariesQuery(SqliteCommand command, string categoryId, string? searchTerm)
+    private static string BuildSongSummariesQuery(SqliteCommand command, string categoryId, string? searchTerm, SearchOptions options)
     {
         command.Parameters.AddWithValue("@CategoryId", categoryId);
 
-        var search = TextNormalizer.Normalize(searchTerm);
+        // Both names are fixed SQL functions registered on the connection (never user input).
+        var normalizeFunction = options.WithDiacritics ? "normalize_text_with_diacritics" : "normalize_text";
+        var search = options.WithDiacritics
+            ? TextNormalizer.NormalizeKeepDiacritics(searchTerm)
+            : TextNormalizer.Normalize(searchTerm);
         if (search.Length == 0)
         {
             return
@@ -86,11 +91,11 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
 
         // MATERIALIZED makes SQLite normalize the text of every song only once.
         return
-            """
+            $"""
             WITH CategorySongs AS MATERIALIZED (
                 SELECT Id, Title, Scale, CategoryId,
                        ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number,
-                       normalize_text(Title || ' ' || COALESCE(Content, '')) AS SearchText
+                       {normalizeFunction}(Title || ' ' || COALESCE(Content, '')) AS SearchText
                 FROM Songs
                 WHERE CategoryId = @CategoryId
             )

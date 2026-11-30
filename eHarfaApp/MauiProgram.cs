@@ -22,6 +22,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISongService, SongService>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IApiService, ApiService>();
+        builder.Services.AddScoped<SearchOptions>();
 
         builder.Services.AddMudServices();
         builder.Services.AddMauiBlazorWebView();

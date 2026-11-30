@@ -34,6 +34,30 @@
     min-height: 0;
 }
 
+/* Search bar with the advanced search button on its right. */
+::deep .search-row {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+}
+
+::deep .search-row .search-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+::deep .advanced-search-collapse {
+    flex-shrink: 0;
+}
+
+::deep .advanced-search {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    padding-bottom: 4px;
+}
+
 /* The list takes all the free space and scrolls by itself; the category bar
    keeps its natural height at the bottom. */
 ::deep .category-tabs .song-list {
