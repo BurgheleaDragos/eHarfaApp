@@ -41,8 +41,12 @@
     max-width: none;
 }
 
+/* Use the font family selected in Settings (set by MudThemeProvider through
+   --mud-typography-default-family) for all the native text of the app. This
+   file is loaded after MudBlazor.min.css, so a hard-coded family here would
+   override the theme. */
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: var(--mud-typography-default-family, 'Helvetica Neue', Helvetica, Arial, sans-serif);
 }
 
 a, .btn-link {
