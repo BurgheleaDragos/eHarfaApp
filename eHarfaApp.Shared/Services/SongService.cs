@@ -23,7 +23,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         return songs.First(song => song.Id == id);
     }
 
-    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string categoryId, string? searchTerm, SearchOptions? options = null)
+    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string? categoryId, string? searchTerm, SearchOptions? options = null)
     {
         await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
 
@@ -39,19 +39,23 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         await using var command = connection.CreateCommand();
         command.CommandText = BuildSongSummariesQuery(command, categoryId, searchTerm, options ?? new SearchOptions());
 
-        categoryLookup.TryGetValue(categoryId, out var category);
-        category ??= new SongCategory { Id = categoryId, Title = string.Empty, Icon = Icons.Material.Filled.Category };
-
         await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
         while (await reader.ReadAsync().ConfigureAwait(false))
         {
+            var songCategoryId = reader.GetString(reader.GetOrdinal("CategoryId"));
+            if (!categoryLookup.TryGetValue(songCategoryId, out var category))
+            {
+                category = new SongCategory { Id = songCategoryId, Title = string.Empty, Icon = Icons.Material.Filled.Category };
+                categoryLookup[songCategoryId] = category;
+            }
+
             songs.Add(new Song
             {
                 Id = reader.GetString(reader.GetOrdinal("Id")),
                 Title = reader.GetString(reader.GetOrdinal("Title")),
                 Scale = reader.GetString(reader.GetOrdinal("Scale")),
                 Content = null,
-                CategoryId = categoryId,
+                CategoryId = songCategoryId,
                 Category = category,
                 Number = reader.GetInt32(reader.GetOrdinal("Number"))
             });
@@ -68,9 +72,10 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
     /// With <see cref="SearchOptions.IgnoreWordOrder"/> every word must appear
     /// (in any order), otherwise the exact phrase must appear.
     /// </summary>
-    private static string BuildSongSummariesQuery(SqliteCommand command, string categoryId, string? searchTerm, SearchOptions options)
+    private static string BuildSongSummariesQuery(SqliteCommand command, string? categoryId, string? searchTerm, SearchOptions options)
     {
-        command.Parameters.AddWithValue("@CategoryId", categoryId);
+        // A null category means "all the songs".
+        command.Parameters.AddWithValue("@CategoryId", (object?)categoryId ?? DBNull.Value);
 
         // Both names are fixed SQL functions registered on the connection (never user input).
         var normalizeFunction = options.WithDiacritics ? "normalize_text_with_diacritics" : "normalize_text";
@@ -84,7 +89,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                 SELECT Id, Title, Scale, CategoryId,
                        ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number
                 FROM Songs
-                WHERE CategoryId = @CategoryId
+                WHERE @CategoryId IS NULL OR CategoryId = @CategoryId
                 ORDER BY Number;
                 """;
         }
@@ -109,7 +114,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                        ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number,
                        {normalizeFunction}(Title || ' ' || COALESCE(Content, '')) AS SearchText
                 FROM Songs
-                WHERE CategoryId = @CategoryId
+                WHERE @CategoryId IS NULL OR CategoryId = @CategoryId
             )
             SELECT Id, Title, Scale, CategoryId, Number
             FROM CategorySongs

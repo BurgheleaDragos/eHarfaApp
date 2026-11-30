@@ -1,5 +1,6 @@
 :root{
     --top-bar-height: 60px;
+    --bottom-nav-height: 56px;
     --scrollbar-thickness-android: 4px; /* the thickness of the scrollbar gutter displayed on android only */
 
     --safe-area-inset-top: max(env(safe-area-inset-top), var(--native-window-inset-top, 0px));
@@ -47,6 +48,11 @@
    override the theme. */
 html, body {
     font-family: var(--mud-typography-default-family, 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif);
+}
+
+/* Secondary explanatory text of a page (e.g. empty Favorites). */
+.page-hint {
+    color: var(--mud-palette-text-secondary);
 }
 
 a, .btn-link {

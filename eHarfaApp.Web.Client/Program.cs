@@ -15,5 +15,6 @@ builder.Services.AddSingleton<ISongService, SongService>();
 builder.Services.AddSingleton<ISettingsService, SettingsService>();
 builder.Services.AddSingleton<IApiService, ApiService>();
 builder.Services.AddScoped<SearchOptions>();
+builder.Services.AddScoped<HomeState>();
 
 await builder.Build().RunAsync();

@@ -30,8 +30,22 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
-    private bool _drawerOpen = true;
-    private bool _disableBackBtn = false;
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = null!;
+
+    /// <summary>The four sections of the bottom bar.</summary>
+    private enum MainSection
+    {
+        Songs,
+        Favorites,
+        Account,
+        Settings
+    }
+
+    private MainSection _activeSection = MainSection.Songs;
+
+    // True on the pages opened directly from the bottom bar (no back button there).
+    private bool _isMainSection = true;
     private MudThemeProvider _mudThemeProvider = null!;
     private bool _isDarkMode;
     private bool _useSystemDarkMode = true;
@@ -51,11 +65,38 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         }
         ApplySettings(_settings);
         SettingsService.SettingsChanged += OnSettingsChanged;
+
+        UpdateNavigationState(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
     }
 
-    private void DrawerToggle()
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
-        _drawerOpen = !_drawerOpen;
+        UpdateNavigationState(e.Location);
+        InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Selects the active bottom-bar section and the back button from the current page.</summary>
+    private void UpdateNavigationState(string uri)
+    {
+        var path = NavigationManager.ToBaseRelativePath(uri);
+        var queryIndex = path.IndexOfAny(new[] { '?', '#' });
+        if (queryIndex >= 0)
+            path = path[..queryIndex];
+        path = path.Trim('/');
+
+        _activeSection = path switch
+        {
+            _ when path.StartsWith("favorites", StringComparison.OrdinalIgnoreCase) => MainSection.Favorites,
+            _ when path.StartsWith("account", StringComparison.OrdinalIgnoreCase) => MainSection.Account,
+            _ when path.StartsWith("settings", StringComparison.OrdinalIgnoreCase) => MainSection.Settings,
+            _ => MainSection.Songs
+        };
+
+        _isMainSection = path.Length == 0
+                         || path.Equals("favorites", StringComparison.OrdinalIgnoreCase)
+                         || path.Equals("account", StringComparison.OrdinalIgnoreCase)
+                         || path.Equals("settings", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task NavigateBackAsync()
@@ -160,5 +201,6 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     public void Dispose()
     {
         SettingsService.SettingsChanged -= OnSettingsChanged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }

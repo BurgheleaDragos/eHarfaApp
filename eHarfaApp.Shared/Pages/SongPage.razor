@@ -22,7 +22,7 @@
             DampenItemsBackgroundColor="true" 
             UseCloseIcon="false" 
             Size="Size.Large"
-            Style="bottom: 100px;"
+            Style="bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom) + 16px);"
             >
             <MudFabMenuItem EndIcon="@Icons.Material.Outlined.Favorite" Color="Color.Primary" Size="Size.Large" OnClick="AddToFavourites"/>
             <MudFabMenuItem EndIcon="@Icons.Material.Outlined.ImportExport" Color="Color.Primary" Size="Size.Large" OnClick="ExportPDF" />

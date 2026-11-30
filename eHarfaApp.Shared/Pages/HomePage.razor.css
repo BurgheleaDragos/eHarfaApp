@@ -1,22 +1,8 @@
-::deep .full-width{
-    width: 100%;
-}
-
-/* Keep the functional category controls in the same bottom tab bar.  The
-   MudTabs scroll arrows only move the strip, so they cannot be used here. */
-::deep .category-tabs {
-    position: relative;
-    width: 100%;
-}
-
-/* The song list fills all the height left under the search input, on every
-   device, instead of a fixed 75vh / calc(100vh - 300px).
-   .home-page is this component's own root element, so it is not ::deep. */
+/* .home-page is this component's own root element, so it is not ::deep. */
 .home-page {
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding-bottom: var(--safe-area-inset-bottom);
     box-sizing: border-box;
 }
 
@@ -27,40 +13,32 @@
     min-height: 0;
 }
 
-::deep .home-container > .category-tabs {
+/* "Toate cântările" | "Categorii" switch, full width. */
+::deep .home-view-switch {
+    flex-shrink: 0;
+    width: 100%;
+    margin-top: 8px;
+}
+
+::deep .home-views {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
 }
 
-/* Search bar with the advanced search button on its right. */
-::deep .search-row {
+::deep .home-view {
     display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 4px;
-}
-
-::deep .search-row .search-field {
     flex: 1 1 auto;
-    min-width: 0;
+    flex-direction: column;
+    min-height: 0;
 }
 
-::deep .advanced-search-collapse {
-    flex-shrink: 0;
+::deep .home-view-hidden {
+    display: none;
 }
 
-::deep .advanced-search {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 16px;
-    padding-bottom: 4px;
-}
-
-/* The list takes all the free space and scrolls by itself; the category bar
-   keeps its natural height at the bottom. */
-::deep .category-tabs .song-list {
+::deep .category-list {
     flex: 1 1 auto;
     min-height: 0;
     overflow-x: hidden;
@@ -68,51 +46,14 @@
     padding-block: 8px;
 }
 
-::deep .song-item {
-    padding: 8px 16px;
+::deep .category-item {
+    padding: 12px 16px;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
 }
 
-::deep .song-item:active {
+::deep .category-item:active {
     background-color: var(--mud-palette-action-default-hover);
-}
-
-::deep .song-list-empty {
-    padding: 8px 16px;
-    color: var(--mud-palette-text-secondary);
-}
-
-::deep .category-tabs .mud-tabs {
-    flex: 0 0 auto;
-}
-
-::deep .category-tabs .mud-tabs-scroll-button {
-    display: none;
-}
-
-/* The tab strip itself is narrower than the full bar, reserving a touch-safe
-   area for the two navigation buttons. */
-::deep .category-tabs .mud-tabs-tabbar-content {
-    width: auto;
-    flex: 1 1 auto;
-    margin-inline: 56px;
-}
-
-::deep .category-navigation {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 48px;
-    pointer-events: none;
-}
-
-::deep .category-navigation .mud-icon-button {
-    pointer-events: auto;
 }

@@ -1,0 +1,34 @@
+@page "/category/{CategoryId}"
+
+<section class="category-page">
+    <PageTitle>@Title</PageTitle>
+    <SectionContent SectionName="page-title">@Title</SectionContent>
+
+    <MudContainer Class="category-container">
+        <SongBrowser CategoryId="@CategoryId" />
+    </MudContainer>
+</section>
+
+@code {
+    [Parameter]
+    public string CategoryId { get; set; } = string.Empty;
+
+    [Inject]
+    public ISongService SongService { get; set; } = null!;
+
+    private string Title { get; set; } = "Categorie";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            var categories = await SongService.GetCategoriesFromDatabaseAsync();
+            var category = categories.FirstOrDefault(c => c.Id == CategoryId);
+            Title = category is null ? "Categorie" : CategoryDisplayNames.GetName(category);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+}
