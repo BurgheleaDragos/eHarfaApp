@@ -20,6 +20,11 @@ public partial class HomePage: ComponentBase, IDisposable
     private CancellationTokenSource? _searchDebounce;
     private int _loadVersion;
 
+    // Changed every time a new list is loaded. It is used as @key for the list
+    // container, so the list (and its Virtualize component) is recreated from
+    // scratch and the scroll position starts again from the top.
+    private int _listVersion;
+
     private string Search
     {
         get => _search;
@@ -148,6 +153,7 @@ public partial class HomePage: ComponentBase, IDisposable
                 return;
 
             CategorySongs = songs;
+            _listVersion++;
         }
         catch (Exception ex)
         {
@@ -155,18 +161,6 @@ public partial class HomePage: ComponentBase, IDisposable
         }
 
         await InvokeAsync(StateHasChanged);
-    }
-
-    private List<Song> GetSongsForPanel(string categoryId)
-    {
-        if (Categories.Count == 0)
-        {
-            return [];
-        }
-
-        return categoryId.Equals(Categories[SelectedCategory].Id, StringComparison.InvariantCultureIgnoreCase)
-            ? CategorySongs
-            : [];
     }
 
     private static string GetSongDisplayText(Song song)

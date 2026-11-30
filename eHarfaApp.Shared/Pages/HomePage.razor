@@ -2,11 +2,11 @@
 @using eHarfaApp.Shared.Services
 @inject IFormFactor FormFactor
 
-<section>
+<section class="home-page">
     <PageTitle>@PageTitle</PageTitle>
     <SectionContent SectionName="page-title">@PageTitle</SectionContent>
 
-    <MudContainer >
+    <MudContainer Class="home-container">
         <MudTextField
             T="string"
             @bind-Value="Search"
@@ -16,12 +16,32 @@
             Adornment="Adornment.End"
             AdornmentIcon="@Icons.Material.Outlined.Search" />
         <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="category-tabs">
+            @* The song list is rendered outside MudTabs, in its own scroll
+               container, as plain lightweight rows (no Virtualize). Virtualize
+               inserted a miscalculated empty spacer above the rows, which pushed
+               short search results to the middle of the screen. *@
+            <div @key="_listVersion" class="song-list" role="list">
+                @foreach (var song in CategorySongs)
+                {
+                    <div @key="song.Id"
+                         class="song-item mud-typography mud-typography-body1"
+                         role="listitem"
+                         @onclick="() => SelectSong(song.Id)">
+                        @GetSongDisplayText(song)
+                    </div>
+                }
+                @if (CategorySongs.Count == 0 && !string.IsNullOrWhiteSpace(Search))
+                {
+                    <div class="song-list-empty mud-typography mud-typography-body1">
+                        Nicio cântare găsită.
+                    </div>
+                }
+            </div>
+            @* MudTabs is used only as the bottom category bar. *@
             <MudTabs
                 Outlined="false"
                 ApplyEffectsToContainer="true"
-                Class="mt-2"
                 TabPanelsClass="py-0"
-                Style="height:75vh;"
                 Border="false"
                 Centered="true"
                 MinimumTabWidth="160px"
@@ -30,24 +50,7 @@
             >
                 @foreach (var category in Categories)
                 {
-                    <MudTabPanel ID="@category.Id" Icon="@category.Icon" >
-                        <MudPaper Style="max-height: calc(100vh - 300px);" Class="d-flex align-start overflow-x-auto">
-                            <MudList
-                                T="string"
-                                SelectedValueChanged="SelectSong"
-                                Class="align-start full-w2idth"
-                                Padding="true"
-                                Color="Color.Info">
-                                <Virtualize Items="GetSongsForPanel(category.Id)" Context="song" OverscanCount="20">
-                                    <MudListItem
-                                        T="string"
-                                        Text="@GetSongDisplayText(song)"
-                                        Value="@song.Id">
-                                    </MudListItem>
-                                </Virtualize>
-                            </MudList>
-                        </MudPaper>
-                    </MudTabPanel>
+                    <MudTabPanel ID="@category.Id" Icon="@category.Icon" />
                 }
             </MudTabs>
             <div class="category-navigation" aria-label="Navigare categorii">
