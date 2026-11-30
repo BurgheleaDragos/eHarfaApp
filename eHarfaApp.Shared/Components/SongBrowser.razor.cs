@@ -141,11 +141,6 @@ public partial class SongBrowser : ComponentBase, IDisposable
             : LoadSongsAsync();
     }
 
-    private static string GetSongDisplayText(Song song)
-    {
-        return $"{song.Number}. {song.Title}";
-    }
-
     private void SelectSong(string? songId)
     {
         if (string.IsNullOrEmpty(songId))

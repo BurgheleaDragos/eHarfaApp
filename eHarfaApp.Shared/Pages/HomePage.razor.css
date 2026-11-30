@@ -47,7 +47,7 @@
 }
 
 ::deep .category-item {
-    padding: 12px 16px;
+    padding: 10px 16px;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;

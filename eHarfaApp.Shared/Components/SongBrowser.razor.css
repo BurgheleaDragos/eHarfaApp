@@ -39,8 +39,15 @@
     padding-block: 8px;
 }
 
+/* Compact rows (one line per title, like a hymn book index), so 20+ titles
+   fit on a phone screen. The size follows the font size from Settings. */
 ::deep .song-item {
-    padding: 8px 16px;
+    padding: 4px 16px;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;

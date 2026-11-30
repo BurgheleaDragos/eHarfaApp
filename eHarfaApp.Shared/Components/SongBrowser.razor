@@ -48,7 +48,7 @@
                  class="song-item mud-typography mud-typography-body1"
                  role="listitem"
                  @onclick="() => SelectSong(song.Id)">
-                @GetSongDisplayText(song)
+                @song.Title
             </div>
         }
         @if (_isLoaded && Songs.Count == 0 && !string.IsNullOrWhiteSpace(Search))

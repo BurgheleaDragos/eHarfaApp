@@ -56,19 +56,19 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                 Scale = reader.GetString(reader.GetOrdinal("Scale")),
                 Content = null,
                 CategoryId = songCategoryId,
-                Category = category,
-                Number = reader.GetInt32(reader.GetOrdinal("Number"))
+                Category = category
             });
         }
 
+        // Alphabetical order by the Romanian rules (not possible with SQLite's own collation).
+        songs.Sort((first, second) => SongTitleComparer.Instance.Compare(first.Title, second.Title));
         return songs;
     }
 
     /// <summary>
     /// Builds the query for the songs of a category, optionally filtered by a
     /// search text. The search looks in the title and in the whole text of the
-    /// song. The song number is computed over the whole category before
-    /// filtering, so a song keeps the same number in the search results.
+    /// song. The results are sorted alphabetically afterwards, in C#.
     /// With <see cref="SearchOptions.IgnoreWordOrder"/> every word must appear
     /// (in any order), otherwise the exact phrase must appear.
     /// </summary>
@@ -86,11 +86,9 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         {
             return
                 """
-                SELECT Id, Title, Scale, CategoryId,
-                       ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number
+                SELECT Id, Title, Scale, CategoryId
                 FROM Songs
-                WHERE @CategoryId IS NULL OR CategoryId = @CategoryId
-                ORDER BY Number;
+                WHERE @CategoryId IS NULL OR CategoryId = @CategoryId;
                 """;
         }
 
@@ -111,15 +109,13 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
             $"""
             WITH CategorySongs AS MATERIALIZED (
                 SELECT Id, Title, Scale, CategoryId,
-                       ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number,
                        {normalizeFunction}(Title || ' ' || COALESCE(Content, '')) AS SearchText
                 FROM Songs
                 WHERE @CategoryId IS NULL OR CategoryId = @CategoryId
             )
-            SELECT Id, Title, Scale, CategoryId, Number
+            SELECT Id, Title, Scale, CategoryId
             FROM CategorySongs
-            WHERE {string.Join(" AND ", conditions)}
-            ORDER BY Number;
+            WHERE {string.Join(" AND ", conditions)};
             """;
     }
 
