@@ -8,6 +8,9 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
 
     const minFontSize = 0.7;
     const maxFontSize = 2.5;
+    // Swipe from left to right on the lyrics goes back to the list.
+    const swipeBackMinDistance = 80;
+    const swipeBackMaxDuration = 800;
     const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     let pinchStartDistance = 0;
     let pinchStartFontSize = 1;
@@ -76,6 +79,21 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
                 pinchStartDistance = 0;
             }
             return;
+        }
+
+        if (longPressStart && event.changedTouches && event.changedTouches.length > 0) {
+            const touch = event.changedTouches[0];
+            const deltaX = touch.clientX - longPressStart.x;
+            const deltaY = touch.clientY - longPressStart.y;
+            const isHorizontalSwipe = deltaX > swipeBackMinDistance
+                && Math.abs(deltaY) < deltaX * 0.5
+                && Date.now() - longPressStart.time < swipeBackMaxDuration;
+
+            if (isHorizontalSwipe) {
+                longPressStart = null;
+                window.eHarfa.navigateBack('/');
+                return;
+            }
         }
 
         if (longPressStart && !longPressStart.moved && Date.now() - longPressStart.time >= 550) {

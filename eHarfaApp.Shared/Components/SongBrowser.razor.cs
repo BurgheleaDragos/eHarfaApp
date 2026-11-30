@@ -24,10 +24,14 @@ public partial class SongBrowser : ComponentBase, IDisposable
     [Parameter]
     public string? CategoryId { get; set; }
 
+    /// <summary>When true, only the favorite songs are listed (the Favorite page).</summary>
+    [Parameter]
+    public bool FavoritesOnly { get; set; }
+
     private bool _showAdvancedSearch;
     private bool _isLoaded;
     private string _search = string.Empty;
-    private string? _loadedCategoryId;
+    private string? _loadedListKey;
     private CancellationTokenSource? _searchDebounce;
     private int _loadVersion;
 
@@ -45,19 +49,22 @@ public partial class SongBrowser : ComponentBase, IDisposable
             value ??= string.Empty;
             if (_search == value) return;
             _search = value;
-            HomeState.SetSearchText(CategoryId, value);
+            HomeState.SetSearchText(ListKey, value);
             DebounceSearch();
         }
     }
 
+    /// <summary>Identifies this list, to remember its last search.</summary>
+    private string ListKey => FavoritesOnly ? "favorites" : CategoryId ?? "all";
+
     protected override async Task OnParametersSetAsync()
     {
-        if (_isLoaded && _loadedCategoryId == CategoryId)
+        if (_isLoaded && _loadedListKey == ListKey)
             return;
 
-        _loadedCategoryId = CategoryId;
+        _loadedListKey = ListKey;
         // Restore the last search of this list (e.g. after opening a song and coming back).
-        _search = HomeState.GetSearchText(CategoryId);
+        _search = HomeState.GetSearchText(ListKey);
         await LoadSongsAsync();
     }
 
@@ -96,7 +103,7 @@ public partial class SongBrowser : ComponentBase, IDisposable
 
         try
         {
-            var songs = await SongService.GetSongSummariesFromDatabaseAsync(CategoryId, Search, SearchOptions).ConfigureAwait(false);
+            var songs = await SongService.GetSongSummariesFromDatabaseAsync(CategoryId, Search, SearchOptions, FavoritesOnly).ConfigureAwait(false);
 
             if (loadVersion != Volatile.Read(ref _loadVersion))
                 return;

@@ -23,7 +23,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         return songs.First(song => song.Id == id);
     }
 
-    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string? categoryId, string? searchTerm, SearchOptions? options = null)
+    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string? categoryId, string? searchTerm, SearchOptions? options = null, bool favoritesOnly = false)
     {
         await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
 
@@ -37,7 +37,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         var songs = new List<Song>();
 
         await using var command = connection.CreateCommand();
-        command.CommandText = BuildSongSummariesQuery(command, categoryId, searchTerm, options ?? new SearchOptions());
+        command.CommandText = BuildSongSummariesQuery(command, categoryId, searchTerm, options ?? new SearchOptions(), favoritesOnly);
 
         await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
         while (await reader.ReadAsync().ConfigureAwait(false))
@@ -73,10 +73,11 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
     /// With <see cref="SearchOptions.IgnoreWordOrder"/> every word must appear
     /// (in any order), otherwise the exact phrase must appear.
     /// </summary>
-    private static string BuildSongSummariesQuery(SqliteCommand command, string? categoryId, string? searchTerm, SearchOptions options)
+    private static string BuildSongSummariesQuery(SqliteCommand command, string? categoryId, string? searchTerm, SearchOptions options, bool favoritesOnly)
     {
         // A null category means "all the songs".
         command.Parameters.AddWithValue("@CategoryId", (object?)categoryId ?? DBNull.Value);
+        command.Parameters.AddWithValue("@FavoritesOnly", favoritesOnly ? 1 : 0);
 
         // Both names are fixed SQL functions registered on the connection (never user input).
         var normalizeFunction = options.WithDiacritics ? "normalize_text_with_diacritics" : "normalize_text";
@@ -91,7 +92,8 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                 """
                 SELECT Id, Title, Scale, CategoryId
                 FROM Songs
-                WHERE @CategoryId IS NULL OR CategoryId = @CategoryId;
+                WHERE (@CategoryId IS NULL OR CategoryId = @CategoryId)
+                  AND (@FavoritesOnly = 0 OR Id IN (SELECT SongId FROM Favorites));
                 """;
         }
 
@@ -114,12 +116,54 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                 SELECT Id, Title, Scale, CategoryId,
                        {normalizeFunction}({searchedText}) AS SearchText
                 FROM Songs
-                WHERE @CategoryId IS NULL OR CategoryId = @CategoryId
+                WHERE (@CategoryId IS NULL OR CategoryId = @CategoryId)
+                  AND (@FavoritesOnly = 0 OR Id IN (SELECT SongId FROM Favorites))
             )
             SELECT Id, Title, Scale, CategoryId
             FROM CategorySongs
             WHERE {string.Join(" AND ", conditions)};
             """;
+    }
+
+    public async Task<bool> IsFavoriteAsync(string songId)
+    {
+        await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
+
+        await using var connection = sqliteDatabase.CreateConnection();
+        await connection.OpenAsync().ConfigureAwait(false);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT EXISTS(SELECT 1 FROM Favorites WHERE SongId = @SongId);";
+        command.Parameters.AddWithValue("@SongId", songId);
+
+        var result = await command.ExecuteScalarAsync().ConfigureAwait(false);
+        return result is long exists && exists == 1;
+    }
+
+    public async Task SetFavoriteAsync(string songId, bool isFavorite)
+    {
+        await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
+
+        await using var connection = sqliteDatabase.CreateConnection();
+        await connection.OpenAsync().ConfigureAwait(false);
+
+        await using var command = connection.CreateCommand();
+        if (isFavorite)
+        {
+            command.CommandText =
+                """
+                INSERT OR IGNORE INTO Favorites (SongId, AddedAt)
+                VALUES (@SongId, @AddedAt);
+                """;
+            command.Parameters.AddWithValue("@AddedAt", DateTime.UtcNow.ToString("O"));
+        }
+        else
+        {
+            command.CommandText = "DELETE FROM Favorites WHERE SongId = @SongId;";
+        }
+
+        command.Parameters.AddWithValue("@SongId", songId);
+        await command.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     public async Task<List<SongCategory>> GetCategoriesFromDatabaseAsync()

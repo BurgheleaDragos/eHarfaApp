@@ -4,5 +4,6 @@ public enum ShareResult
 {
     Shared,
     Downloaded,
-    Cancelled
+    Cancelled,
+    Copied
 }

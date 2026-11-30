@@ -31,6 +31,19 @@ public class WebPdfExportService(IJSRuntime jsRuntime) : IPdfExportService
         };
     }
 
+    public async Task<ShareResult> ShareSongTextAsync(string title, string text)
+    {
+        var result = await jsRuntime.InvokeAsync<string>("eHarfa.shareSongText", title, text);
+
+        return result switch
+        {
+            "shared" => ShareResult.Shared,
+            "cancelled" => ShareResult.Cancelled,
+            "copied" => ShareResult.Copied,
+            _ => throw new InvalidOperationException("Distribuirea nu este disponibilă în acest browser.")
+        };
+    }
+
     private static Song CreatePrintableSong(Song song)
     {
         return new Song

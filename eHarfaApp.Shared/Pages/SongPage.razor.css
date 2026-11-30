@@ -1,3 +1,19 @@
+/* Fixed column of action buttons, above the bottom bar. */
+.song-actions {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom) + 16px);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Extra space at the end, so the last lines can be scrolled above the buttons. */
+::deep .song-content.content {
+    padding-bottom: 180px !important;
+}
+
 .song-content {
     display: inline-block;
     width: 100%;

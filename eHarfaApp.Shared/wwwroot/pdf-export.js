@@ -57,6 +57,22 @@ window.eHarfa.downloadPdfFromBase64 = (fileName, base64Content) => {
     downloadPdfBytes(fileName, base64ToBytes(base64Content));
 };
 
+// Shares the lyrics as plain text; where the browser cannot share, copies them.
+window.eHarfa.shareSongText = async (title, text) => {
+    if (navigator.share) {
+        try {
+            await navigator.share({ title, text });
+            return "shared";
+        } catch (error) {
+            if (error && error.name === "AbortError") {
+                return "cancelled";
+            }
+        }
+    }
+
+    return (await window.eHarfa.copyToClipboard(text)) ? "copied" : "failed";
+};
+
 window.eHarfa.shareSongPdf = async (fileName, base64Content, title) => {
     const bytes = base64ToBytes(base64Content);
     const file = new File([bytes], fileName, { type: "application/pdf" });

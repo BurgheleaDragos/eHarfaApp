@@ -58,10 +58,17 @@
                 @song.Title
             </div>
         }
-        @if (_isLoaded && Songs.Count == 0 && !string.IsNullOrWhiteSpace(Search))
+        @if (_isLoaded && Songs.Count == 0)
         {
             <div class="song-list-empty mud-typography mud-typography-body1">
-                Nicio cântare găsită.
+                @if (!string.IsNullOrWhiteSpace(Search))
+                {
+                    <text>Nicio cântare găsită.</text>
+                }
+                else if (FavoritesOnly)
+                {
+                    <text>Nu ai încă cântări favorite. Apasă steluța de pe pagina unei cântări ca să o adaugi aici.</text>
+                }
             </div>
         }
     </div>

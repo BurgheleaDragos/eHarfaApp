@@ -15,18 +15,29 @@
             Typo="Typo.body1">
             @FormattedContent
         </MudText>
-        <MudFabMenu 
-            Fixed="true"
-            StartIcon="@Icons.Material.Outlined.AddCircleOutline" 
-            Color="Color.Primary" 
-            DampenItemsBackgroundColor="true" 
-            UseCloseIcon="false" 
-            Size="Size.Large"
-            Style="bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom) + 16px);"
-            >
-            <MudFabMenuItem EndIcon="@Icons.Material.Outlined.Favorite" Color="Color.Primary" Size="Size.Large" OnClick="AddToFavourites"/>
-            <MudFabMenuItem EndIcon="@Icons.Material.Outlined.ImportExport" Color="Color.Primary" Size="Size.Large" OnClick="ExportPDF" />
-            <MudFabMenuItem EndIcon="@Icons.Material.Outlined.Share" Color="Color.Primary" Size="Size.Large" OnClick="ShareSong" />
-        </MudFabMenu>
+        @* Actions at the bottom right: favorite (star), share the lyrics as text, PDF. *@
+        <div class="song-actions">
+            <MudFab
+                StartIcon="@(_isFavorite ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)"
+                Color="Color.Primary"
+                Size="Size.Medium"
+                aria-label="@(_isFavorite ? "Scoate de la favorite" : "Adaugă la favorite")"
+                title="@(_isFavorite ? "Scoate de la favorite" : "Adaugă la favorite")"
+                OnClick="ToggleFavoriteAsync" />
+            <MudFab
+                StartIcon="@Icons.Material.Outlined.Share"
+                Color="Color.Primary"
+                Size="Size.Medium"
+                aria-label="Trimite versurile"
+                title="Trimite versurile"
+                OnClick="ShareSongTextAsync" />
+            <MudFab
+                StartIcon="@Icons.Material.Outlined.PictureAsPdf"
+                Color="Color.Primary"
+                Size="Size.Medium"
+                aria-label="Descarcă PDF"
+                title="Descarcă PDF"
+                OnClick="ExportPDF" />
+        </div>
     </MudStack>
 </section>

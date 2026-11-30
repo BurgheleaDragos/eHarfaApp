@@ -18,16 +18,14 @@ public sealed class HomeState
 
     public HomeView View { get; set; } = HomeView.AllSongs;
 
-    /// <summary>Last search text of a list (all songs when <paramref name="categoryId"/> is null).</summary>
-    public string GetSearchText(string? categoryId)
+    /// <summary>Last search text of a list, identified by <paramref name="listKey"/>.</summary>
+    public string GetSearchText(string listKey)
     {
-        return _searchTexts.TryGetValue(GetKey(categoryId), out var text) ? text : string.Empty;
+        return _searchTexts.TryGetValue(listKey, out var text) ? text : string.Empty;
     }
 
-    public void SetSearchText(string? categoryId, string? text)
+    public void SetSearchText(string listKey, string? text)
     {
-        _searchTexts[GetKey(categoryId)] = text ?? string.Empty;
+        _searchTexts[listKey] = text ?? string.Empty;
     }
-
-    private static string GetKey(string? categoryId) => categoryId ?? "*";
 }
