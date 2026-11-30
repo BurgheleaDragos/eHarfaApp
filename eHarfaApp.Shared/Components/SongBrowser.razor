@@ -23,6 +23,13 @@
         <div class="advanced-search">
             <MudCheckBox
                 T="bool"
+                Value="SearchOptions.SearchInLyrics"
+                ValueChanged="OnSearchInLyricsChanged"
+                Label="Caută și în versuri"
+                Color="Color.Primary"
+                Dense="true" />
+            <MudCheckBox
+                T="bool"
                 Value="SearchOptions.WithDiacritics"
                 ValueChanged="OnWithDiacriticsChanged"
                 Label="Cu diacritice"

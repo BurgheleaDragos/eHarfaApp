@@ -114,11 +114,18 @@ public partial class SongBrowser : ComponentBase, IDisposable
     }
 
     /// <summary>True when an advanced search option differs from its default value.</summary>
-    private bool HasCustomSearchOptions => SearchOptions.WithDiacritics || !SearchOptions.IgnoreWordOrder;
+    private bool HasCustomSearchOptions =>
+        SearchOptions.SearchInLyrics || SearchOptions.WithDiacritics || !SearchOptions.IgnoreWordOrder;
 
     private void ToggleAdvancedSearch()
     {
         _showAdvancedSearch = !_showAdvancedSearch;
+    }
+
+    private Task OnSearchInLyricsChanged(bool searchInLyrics)
+    {
+        SearchOptions.SearchInLyrics = searchInLyrics;
+        return ReloadSearchResultsAsync();
     }
 
     private Task OnWithDiacriticsChanged(bool withDiacritics)

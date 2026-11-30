@@ -67,8 +67,9 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
 
     /// <summary>
     /// Builds the query for the songs of a category, optionally filtered by a
-    /// search text. The search looks in the title and in the whole text of the
-    /// song. The results are sorted alphabetically afterwards, in C#.
+    /// search text. The search looks only in the title, or also in the whole text
+    /// of the song (<see cref="SearchOptions.SearchInLyrics"/>). The results are
+    /// sorted alphabetically afterwards, in C#.
     /// With <see cref="SearchOptions.IgnoreWordOrder"/> every word must appear
     /// (in any order), otherwise the exact phrase must appear.
     /// </summary>
@@ -79,6 +80,8 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
 
         // Both names are fixed SQL functions registered on the connection (never user input).
         var normalizeFunction = options.WithDiacritics ? "normalize_text_with_diacritics" : "normalize_text";
+        // Fixed SQL expression: only the title, or the title and the whole text of the song.
+        var searchedText = options.SearchInLyrics ? "Title || ' ' || COALESCE(Content, '')" : "Title";
         var search = options.WithDiacritics
             ? TextNormalizer.NormalizeKeepDiacritics(searchTerm)
             : TextNormalizer.Normalize(searchTerm);
@@ -109,7 +112,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
             $"""
             WITH CategorySongs AS MATERIALIZED (
                 SELECT Id, Title, Scale, CategoryId,
-                       {normalizeFunction}(Title || ' ' || COALESCE(Content, '')) AS SearchText
+                       {normalizeFunction}({searchedText}) AS SearchText
                 FROM Songs
                 WHERE @CategoryId IS NULL OR CategoryId = @CategoryId
             )
