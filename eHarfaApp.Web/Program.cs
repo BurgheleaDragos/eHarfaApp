@@ -18,6 +18,7 @@ builder.Services.AddScoped<IPdfExportService, WebPdfExportService>();
 builder.Services.AddSingleton<ISongService, SongService>();
 builder.Services.AddSingleton<ISettingsService, SettingsService>();
 builder.Services.AddSingleton<IApiService, ApiService>();
+builder.Services.AddScoped<SearchOptions>();
 
 var app = builder.Build();
 

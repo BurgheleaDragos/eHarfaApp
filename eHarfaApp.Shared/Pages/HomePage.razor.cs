@@ -15,6 +15,11 @@ public partial class HomePage: ComponentBase, IDisposable
     [Inject]
     public NavigationManager NavigationManager { get; set; } = null!;
 
+    [Inject]
+    public SearchOptions SearchOptions { get; set; } = null!;
+
+    private bool _showAdvancedSearch;
+
     private string _search = string.Empty;
     private int _selectedCategory;
     private CancellationTokenSource? _searchDebounce;
@@ -147,7 +152,7 @@ public partial class HomePage: ComponentBase, IDisposable
         try
         {
             var categoryId = Categories[SelectedCategory].Id;
-            var songs = await SongService.GetSongSummariesFromDatabaseAsync(categoryId, Search).ConfigureAwait(false);
+            var songs = await SongService.GetSongSummariesFromDatabaseAsync(categoryId, Search, SearchOptions).ConfigureAwait(false);
 
             if (loadVersion != Volatile.Read(ref _loadVersion))
                 return;
@@ -161,6 +166,34 @@ public partial class HomePage: ComponentBase, IDisposable
         }
 
         await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>True when an advanced search option differs from its default value.</summary>
+    private bool HasCustomSearchOptions => SearchOptions.WithDiacritics || !SearchOptions.IgnoreWordOrder;
+
+    private void ToggleAdvancedSearch()
+    {
+        _showAdvancedSearch = !_showAdvancedSearch;
+    }
+
+    private Task OnWithDiacriticsChanged(bool withDiacritics)
+    {
+        SearchOptions.WithDiacritics = withDiacritics;
+        return ReloadSearchResultsAsync();
+    }
+
+    private Task OnIgnoreWordOrderChanged(bool ignoreWordOrder)
+    {
+        SearchOptions.IgnoreWordOrder = ignoreWordOrder;
+        return ReloadSearchResultsAsync();
+    }
+
+    /// <summary>Reloads the list only when there is a search text the new option applies to.</summary>
+    private Task ReloadSearchResultsAsync()
+    {
+        return string.IsNullOrWhiteSpace(Search)
+            ? Task.CompletedTask
+            : LoadSelectedCategorySongsAsync();
     }
 
     private static string GetSongDisplayText(Song song)

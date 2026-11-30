@@ -7,14 +7,41 @@
     <SectionContent SectionName="page-title">@PageTitle</SectionContent>
 
     <MudContainer Class="home-container">
-        <MudTextField
-            T="string"
-            @bind-Value="Search"
-            Immediate="true"
-            Clearable="true"
-            Label="Cautare"
-            Adornment="Adornment.End"
-            AdornmentIcon="@Icons.Material.Outlined.Search" />
+        <div class="search-row">
+            <MudTextField
+                T="string"
+                @bind-Value="Search"
+                Immediate="true"
+                Clearable="true"
+                Label="Cautare"
+                Class="search-field"
+                Adornment="Adornment.End"
+                AdornmentIcon="@Icons.Material.Outlined.Search" />
+            <MudIconButton
+                Icon="@Icons.Material.Outlined.Tune"
+                Color="@(_showAdvancedSearch || HasCustomSearchOptions ? Color.Primary : Color.Default)"
+                aria-label="Cautare avansata"
+                title="Cautare avansata"
+                OnClick="ToggleAdvancedSearch" />
+        </div>
+        <MudCollapse Expanded="_showAdvancedSearch" Class="advanced-search-collapse">
+            <div class="advanced-search">
+                <MudCheckBox
+                    T="bool"
+                    Value="SearchOptions.WithDiacritics"
+                    ValueChanged="OnWithDiacriticsChanged"
+                    Label="Cu diacritice"
+                    Color="Color.Primary"
+                    Dense="true" />
+                <MudCheckBox
+                    T="bool"
+                    Value="SearchOptions.IgnoreWordOrder"
+                    ValueChanged="OnIgnoreWordOrderChanged"
+                    Label="Ignora ordinea cuvintelor"
+                    Color="Color.Primary"
+                    Dense="true" />
+            </div>
+        </MudCollapse>
         <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="category-tabs">
             @* The song list is rendered outside MudTabs, in its own scroll
                container, as plain lightweight rows (no Virtualize). Virtualize
