@@ -33,6 +33,13 @@
                     Label="Cu diacritice"
                     Color="Color.Primary"
                     Dense="true" />
+                <MudCheckBox
+                    T="bool"
+                    Value="SearchOptions.IgnoreWordOrder"
+                    ValueChanged="OnIgnoreWordOrderChanged"
+                    Label="Ignora ordinea cuvintelor"
+                    Color="Color.Primary"
+                    Dense="true" />
             </div>
         </MudCollapse>
         <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="category-tabs">

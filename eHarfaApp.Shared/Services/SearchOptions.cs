@@ -12,4 +12,11 @@ public sealed class SearchOptions
     /// By default the search ignores the diacritics.
     /// </summary>
     public bool WithDiacritics { get; set; }
+
+    /// <summary>
+    /// When true (default), every word of the search must appear in the song,
+    /// in any order ("anii zboara" finds "zboară anii"). When false, the exact
+    /// phrase is searched.
+    /// </summary>
+    public bool IgnoreWordOrder { get; set; } = true;
 }

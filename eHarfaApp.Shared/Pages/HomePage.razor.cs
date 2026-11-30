@@ -169,7 +169,7 @@ public partial class HomePage: ComponentBase, IDisposable
     }
 
     /// <summary>True when an advanced search option differs from its default value.</summary>
-    private bool HasCustomSearchOptions => SearchOptions.WithDiacritics;
+    private bool HasCustomSearchOptions => SearchOptions.WithDiacritics || !SearchOptions.IgnoreWordOrder;
 
     private void ToggleAdvancedSearch()
     {
@@ -179,6 +179,12 @@ public partial class HomePage: ComponentBase, IDisposable
     private Task OnWithDiacriticsChanged(bool withDiacritics)
     {
         SearchOptions.WithDiacritics = withDiacritics;
+        return ReloadSearchResultsAsync();
+    }
+
+    private Task OnIgnoreWordOrderChanged(bool ignoreWordOrder)
+    {
+        SearchOptions.IgnoreWordOrder = ignoreWordOrder;
         return ReloadSearchResultsAsync();
     }
 

@@ -65,6 +65,8 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
     /// search text. The search looks in the title and in the whole text of the
     /// song. The song number is computed over the whole category before
     /// filtering, so a song keeps the same number in the search results.
+    /// With <see cref="SearchOptions.IgnoreWordOrder"/> every word must appear
+    /// (in any order), otherwise the exact phrase must appear.
     /// </summary>
     private static string BuildSongSummariesQuery(SqliteCommand command, string categoryId, string? searchTerm, SearchOptions options)
     {
@@ -87,7 +89,17 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
                 """;
         }
 
-        command.Parameters.AddWithValue("@Search", $"%{TextNormalizer.EscapeLikePattern(search)}%");
+        var terms = options.IgnoreWordOrder
+            ? search.Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray()
+            : new[] { search };
+
+        var conditions = new List<string>(terms.Length);
+        for (var index = 0; index < terms.Length; index++)
+        {
+            var parameterName = $"@Search{index}";
+            command.Parameters.AddWithValue(parameterName, $"%{TextNormalizer.EscapeLikePattern(terms[index])}%");
+            conditions.Add($"SearchText LIKE {parameterName} ESCAPE '\\'");
+        }
 
         // MATERIALIZED makes SQLite normalize the text of every song only once.
         return
@@ -101,7 +113,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
             )
             SELECT Id, Title, Scale, CategoryId, Number
             FROM CategorySongs
-            WHERE SearchText LIKE @Search ESCAPE '\'
+            WHERE {string.Join(" AND ", conditions)}
             ORDER BY Number;
             """;
     }
