@@ -123,7 +123,7 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
 
         try
         {
-            var text = $"{GetSongTextForClipboard()}\n\n— trimis din aplicația eHarfaApp";
+            var text = $"{GetSongTextForClipboard()}\n\n— trimis din aplicația eHarfa";
             var result = await PdfExportService.ShareSongTextAsync(Song.Title, text);
             if (result == ShareResult.Copied)
                 Snackbar.Add("Versurile au fost copiate. Le poți lipi în orice aplicație.", Severity.Info);

@@ -8,7 +8,10 @@ namespace eHarfaApp.Shared.Layout;
 
 public partial class MainLayout : LayoutComponentBase, IDisposable
 {
-    private const string HeaderColor = "#512BDF";
+    // Main color of the app (header, buttons, check boxes, active tab): a pale sage green.
+    // The same value is used in eHarfaApp/wwwroot/app.css, App.xaml, the Android
+    // colors.xml and the splash screen color in eHarfaApp.csproj.
+    private const string HeaderColor = "#5B8C6A";
 
     // Day theme: black text on a light cream background (easier on the eyes than pure white).
     private const string DayBackground = "#FAF6EC";

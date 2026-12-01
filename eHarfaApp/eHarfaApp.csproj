@@ -22,7 +22,7 @@
         <Nullable>enable</Nullable>
 
         <!-- Display name -->
-        <ApplicationTitle>eHarfaApp</ApplicationTitle>
+        <ApplicationTitle>eHarfa</ApplicationTitle>
 
         <!-- App Identifier -->
         <ApplicationId>com.companyname.eharfaapp</ApplicationId>
@@ -49,7 +49,7 @@
                   ForegroundScale="1.0" />
 
         <!-- Splash Screen -->
-        <MauiSplashScreen Include="Resources\AppIcon\appicon1.png" Link="splash.png" BaseSize="1024,1024" />
+        <MauiSplashScreen Include="Resources\AppIcon\appicon1.png" Link="splash.png" BaseSize="1024,1024" Color="#5B8C6A" />
 
         <!-- Android needs a drawable with the same name used by the generated
              splash resource.  It uses the same source image as the app icon. -->

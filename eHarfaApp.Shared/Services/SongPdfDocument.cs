@@ -19,7 +19,7 @@ public static class SongPdfDocument
     private const float FooterHeight = 28f;
     private const float BlockSpacing = 6f;
     private const float SectionSpacing = 14f;
-    private const string HeaderCaption = "eHarfaApp Songbook";
+    private const string HeaderCaption = "eHarfa";
 
     public static byte[] Generate(Song song)
     {

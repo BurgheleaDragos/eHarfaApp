@@ -1,6 +1,6 @@
 :root{
     --top-bar-height: 60px;
-    --app-header-color: #512BDF;
+    --app-header-color: #5B8C6A;
     --scrollbar-thickness-android: 4px; /* the thickness of the scrollbar gutter displayed on android only */
 
     --safe-area-inset-top: max(env(safe-area-inset-top), var(--native-window-inset-top, 0px));
