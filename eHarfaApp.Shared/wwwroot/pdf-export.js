@@ -1,5 +1,20 @@
 window.eHarfa = window.eHarfa || {};
 
+// Hides the full-screen start-up photo (only the mobile app has it), after it
+// was visible for at least minVisibleMs, with a short fade.
+window.eHarfa.hideStartupScreen = (minVisibleMs) => {
+    const screen = document.getElementById("startup-screen");
+    if (!screen) return;
+
+    const visibleFor = Date.now() - (window.eHarfaStartTime || 0);
+    const wait = Math.max(0, (minVisibleMs || 0) - visibleFor);
+
+    setTimeout(() => {
+        screen.classList.add("startup-screen-hidden");
+        setTimeout(() => screen.remove(), 450);
+    }, wait);
+};
+
 window.eHarfa.navigateBack = (fallbackUrl) => {
     if (window.history.length > 1) {
         window.history.back();

@@ -117,8 +117,28 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
             if (_useSystemDarkMode)
                 _isDarkMode = _systemIsDarkMode;
 
+            // The app is rendered: start hiding the start-up photo first, so it
+            // never stays on screen even if something below fails.
+            await HideStartupScreenAsync();
+
             await _mudThemeProvider.WatchSystemDarkModeAsync(OnSystemDarkModeChanged);
             StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Hides the full-screen start-up photo of the mobile app once the app is
+    /// rendered (kept at least 1.5 seconds, so it does not just flash).
+    /// </summary>
+    private async Task HideStartupScreenAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("eHarfa.hideStartupScreen", 1500);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
         }
     }
 
