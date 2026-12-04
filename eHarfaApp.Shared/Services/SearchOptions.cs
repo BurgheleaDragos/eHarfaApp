@@ -8,6 +8,12 @@ namespace eHarfaApp.Shared.Services;
 public sealed class SearchOptions
 {
     /// <summary>
+    /// When false (default, "normal" search) only the song titles are searched.
+    /// When true ("advanced" search) the whole text of the songs is searched too.
+    /// </summary>
+    public bool SearchInLyrics { get; set; }
+
+    /// <summary>
     /// When true, the diacritics must match ("tara" does not find "țara").
     /// By default the search ignores the diacritics.
     /// </summary>

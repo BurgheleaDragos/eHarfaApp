@@ -28,6 +28,7 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     public string Id { get; set; } = string.Empty;
 
     private Song? Song { get; set; }
+    private bool _isFavorite;
     private double _fontSize = 1.0;
     private string ContentStyle => $"font-size:{_fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture)}rem;";
     private DotNetObjectReference<SongPage>? _dotNetRef;
@@ -37,6 +38,15 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     protected override async Task OnParametersSetAsync()
     {
         Song = await GetSongByIdAsync(Id);
+
+        try
+        {
+            _isFavorite = Song is not null && await SongService.IsFavoriteAsync(Song.Id);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -82,10 +92,46 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         return null;
     }
 
-    private Task AddToFavourites(MouseEventArgs arg)
+    private async Task ToggleFavoriteAsync()
     {
-        Snackbar.Add("Added to favourites", Severity.Info);
-        return Task.CompletedTask;
+        if (Song == null)
+            return;
+
+        try
+        {
+            var isFavorite = !_isFavorite;
+            await SongService.SetFavoriteAsync(Song.Id, isFavorite);
+            _isFavorite = isFavorite;
+            Snackbar.Add(
+                isFavorite ? "Cântarea a fost adăugată la favorite." : "Cântarea a fost scoasă de la favorite.",
+                Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Favoritele nu au putut fi salvate: {ex.Message}", Severity.Error);
+        }
+    }
+
+    /// <summary>Shares the title and the lyrics as text (WhatsApp, SMS, Viber, iMessage...).</summary>
+    private async Task ShareSongTextAsync()
+    {
+        if (Song == null)
+        {
+            Snackbar.Add("Cântarea nu a putut fi distribuită.", Severity.Error);
+            return;
+        }
+
+        try
+        {
+            var text = $"{GetSongTextForClipboard()}\n\n— trimis din aplicația eHarfa";
+            var result = await PdfExportService.ShareSongTextAsync(Song.Title, text);
+            if (result == ShareResult.Copied)
+                Snackbar.Add("Versurile au fost copiate. Le poți lipi în orice aplicație.", Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Distribuirea a eșuat: {ex.Message}", Severity.Error);
+        }
     }
 
     private async Task ExportPDF(MouseEventArgs arg)
@@ -104,35 +150,6 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         catch (Exception ex)
         {
             Snackbar.Add($"Exportul PDF a eșuat: {ex.Message}", Severity.Error);
-        }
-    }
-
-    private async Task ShareSong(MouseEventArgs arg)
-    {
-        if (Song == null)
-        {
-            Snackbar.Add("Cântarea nu a putut fi distribuită.", Severity.Error);
-            return;
-        }
-
-        try
-        {
-            var result = await PdfExportService.ShareSongAsync(Song);
-            switch (result)
-            {
-                case ShareResult.Shared:
-                    Snackbar.Add("Cântarea a fost distribuită.", Severity.Success);
-                    break;
-                case ShareResult.Downloaded:
-                    Snackbar.Add("Distribuirea directă nu este disponibilă în acest browser. PDF-ul a fost descărcat.", Severity.Info);
-                    break;
-                case ShareResult.Cancelled:
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            Snackbar.Add($"Distribuirea a eșuat: {ex.Message}", Severity.Error);
         }
     }
 

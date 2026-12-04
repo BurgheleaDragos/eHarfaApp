@@ -86,6 +86,11 @@
     padding-top: calc(env(safe-area-inset-top) + var(--top-bar-height));
 }
 
+/* Space for the bottom bar (+ the system navigation area of the phone). */
+::deep .above-bottom-nav {
+    padding-bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom));
+}
+
 ::deep .mud-main-content--with-top-bar {
     height: calc(100% - var(--top-bar-height));
 }
@@ -93,6 +98,54 @@
 ::deep .back-button,
 ::deep .back-button .mud-icon-root {
     color: var(--mud-palette-white) !important;
+}
+
+/* Keeps its place in the header (so the title stays centered) but is invisible. */
+::deep .header-placeholder {
+    visibility: hidden;
+}
+
+/* Bottom bar with the four main sections. */
+::deep .bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1200;
+    display: flex;
+    height: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom));
+    padding-bottom: var(--safe-area-inset-bottom);
+    box-sizing: border-box;
+    background-color: var(--mud-palette-surface);
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+::deep .bottom-nav-item {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    color: var(--mud-palette-text-secondary);
+    font-family: var(--mud-typography-default-family);
+    font-size: 12px;
+    line-height: 1.2;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+::deep .bottom-nav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+::deep .bottom-nav-item.active {
+    color: var(--mud-palette-primary);
+    font-weight: 600;
 }
 
 @media (max-width: 640.98px) {

@@ -1,0 +1,75 @@
+@* Search bar (with the advanced search options) and the list of songs.
+   Used for "Toate cântările" (CategoryId = null) and for the page of a category. *@
+
+<div class="song-browser">
+    <div class="search-row">
+        <MudTextField
+            T="string"
+            @bind-Value="Search"
+            Immediate="true"
+            Clearable="true"
+            Label="Căutare"
+            Class="search-field"
+            Adornment="Adornment.End"
+            AdornmentIcon="@Icons.Material.Outlined.Search" />
+        <MudIconButton
+            Icon="@Icons.Material.Outlined.Tune"
+            Color="@(_showAdvancedSearch || HasCustomSearchOptions ? Color.Primary : Color.Default)"
+            aria-label="Căutare avansată"
+            title="Căutare avansată"
+            OnClick="ToggleAdvancedSearch" />
+    </div>
+    <MudCollapse Expanded="_showAdvancedSearch" Class="advanced-search-collapse">
+        <div class="advanced-search">
+            <MudCheckBox
+                T="bool"
+                Value="SearchOptions.SearchInLyrics"
+                ValueChanged="OnSearchInLyricsChanged"
+                Label="Caută și în versuri"
+                Color="Color.Primary"
+                Dense="true" />
+            <MudCheckBox
+                T="bool"
+                Value="SearchOptions.WithDiacritics"
+                ValueChanged="OnWithDiacriticsChanged"
+                Label="Cu diacritice"
+                Color="Color.Primary"
+                Dense="true" />
+            <MudCheckBox
+                T="bool"
+                Value="SearchOptions.IgnoreWordOrder"
+                ValueChanged="OnIgnoreWordOrderChanged"
+                Label="Ignoră ordinea cuvintelor"
+                Color="Color.Primary"
+                Dense="true" />
+        </div>
+    </MudCollapse>
+
+    @* Plain lightweight rows in their own scroll container (no Virtualize: it
+       inserted a miscalculated empty spacer above short search results).
+       @key recreates the list on every load, so it starts again from the top. *@
+    <div @key="_listVersion" class="song-list" role="list">
+        @foreach (var song in Songs)
+        {
+            <div @key="song.Id"
+                 class="song-item mud-typography mud-typography-body1"
+                 role="listitem"
+                 @onclick="() => SelectSong(song.Id)">
+                @song.Title
+            </div>
+        }
+        @if (_isLoaded && Songs.Count == 0)
+        {
+            <div class="song-list-empty mud-typography mud-typography-body1">
+                @if (!string.IsNullOrWhiteSpace(Search))
+                {
+                    <text>Nicio cântare găsită.</text>
+                }
+                else if (FavoritesOnly)
+                {
+                    <text>Nu ai încă cântări favorite. Apasă steluța de pe pagina unei cântări ca să o adaugi aici.</text>
+                }
+            </div>
+        }
+    </div>
+</div>

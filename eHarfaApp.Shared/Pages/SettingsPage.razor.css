@@ -13,3 +13,7 @@
 ::deep .settings-label {
     white-space: nowrap;
 }
+
+::deep .settings-hint {
+    color: var(--mud-palette-text-secondary);
+}

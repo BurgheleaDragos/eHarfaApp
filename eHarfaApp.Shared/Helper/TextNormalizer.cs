@@ -4,9 +4,10 @@ using System.Text;
 namespace eHarfaApp.Shared.Helper;
 
 /// <summary>
-/// Normalizes text for searching: lower case and with every run of whitespace
-/// (spaces, tabs, line breaks) collapsed into a single space, so a phrase is
-/// found even when it is split on two lines of a song.
+/// Normalizes text for searching: lower case, punctuation and symbols replaced
+/// by spaces (so "slavesc pe domnul pacea mea" finds "Slăvesc pe Domnul, pacea
+/// mea!") and every run of whitespace (spaces, tabs, line breaks) collapsed into
+/// a single space, so a phrase is found even when it is split on two lines.
 /// </summary>
 public static class TextNormalizer
 {
@@ -33,7 +34,7 @@ public static class TextNormalizer
 
         foreach (var character in decomposed)
         {
-            if (char.IsWhiteSpace(character))
+            if (char.IsWhiteSpace(character) || char.IsPunctuation(character) || char.IsSymbol(character))
             {
                 if (!previousWasSpace)
                     builder.Append(' ');

@@ -23,7 +23,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         return songs.First(song => song.Id == id);
     }
 
-    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string categoryId, string? searchTerm, SearchOptions? options = null)
+    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string? categoryId, string? searchTerm, SearchOptions? options = null, bool favoritesOnly = false)
     {
         await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
 
@@ -37,43 +37,52 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         var songs = new List<Song>();
 
         await using var command = connection.CreateCommand();
-        command.CommandText = BuildSongSummariesQuery(command, categoryId, searchTerm, options ?? new SearchOptions());
-
-        categoryLookup.TryGetValue(categoryId, out var category);
-        category ??= new SongCategory { Id = categoryId, Title = string.Empty, Icon = Icons.Material.Filled.Category };
+        command.CommandText = BuildSongSummariesQuery(command, categoryId, searchTerm, options ?? new SearchOptions(), favoritesOnly);
 
         await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
         while (await reader.ReadAsync().ConfigureAwait(false))
         {
+            var songCategoryId = reader.GetString(reader.GetOrdinal("CategoryId"));
+            if (!categoryLookup.TryGetValue(songCategoryId, out var category))
+            {
+                category = new SongCategory { Id = songCategoryId, Title = string.Empty, Icon = Icons.Material.Filled.Category };
+                categoryLookup[songCategoryId] = category;
+            }
+
             songs.Add(new Song
             {
                 Id = reader.GetString(reader.GetOrdinal("Id")),
                 Title = reader.GetString(reader.GetOrdinal("Title")),
                 Scale = reader.GetString(reader.GetOrdinal("Scale")),
                 Content = null,
-                CategoryId = categoryId,
-                Category = category,
-                Number = reader.GetInt32(reader.GetOrdinal("Number"))
+                CategoryId = songCategoryId,
+                Category = category
             });
         }
 
+        // Alphabetical order by the Romanian rules (not possible with SQLite's own collation).
+        songs.Sort((first, second) => SongTitleComparer.Instance.Compare(first.Title, second.Title));
         return songs;
     }
 
     /// <summary>
     /// Builds the query for the songs of a category, optionally filtered by a
-    /// search text. The search looks in the title and in the whole text of the
-    /// song. The song number is computed over the whole category before
-    /// filtering, so a song keeps the same number in the search results.
+    /// search text. The search looks only in the title, or also in the whole text
+    /// of the song (<see cref="SearchOptions.SearchInLyrics"/>). The results are
+    /// sorted alphabetically afterwards, in C#.
     /// With <see cref="SearchOptions.IgnoreWordOrder"/> every word must appear
     /// (in any order), otherwise the exact phrase must appear.
     /// </summary>
-    private static string BuildSongSummariesQuery(SqliteCommand command, string categoryId, string? searchTerm, SearchOptions options)
+    private static string BuildSongSummariesQuery(SqliteCommand command, string? categoryId, string? searchTerm, SearchOptions options, bool favoritesOnly)
     {
-        command.Parameters.AddWithValue("@CategoryId", categoryId);
+        // A null category means "all the songs".
+        command.Parameters.AddWithValue("@CategoryId", (object?)categoryId ?? DBNull.Value);
+        command.Parameters.AddWithValue("@FavoritesOnly", favoritesOnly ? 1 : 0);
 
         // Both names are fixed SQL functions registered on the connection (never user input).
         var normalizeFunction = options.WithDiacritics ? "normalize_text_with_diacritics" : "normalize_text";
+        // Fixed SQL expression: only the title, or the title and the whole text of the song.
+        var searchedText = options.SearchInLyrics ? "Title || ' ' || COALESCE(Content, '')" : "Title";
         var search = options.WithDiacritics
             ? TextNormalizer.NormalizeKeepDiacritics(searchTerm)
             : TextNormalizer.Normalize(searchTerm);
@@ -81,11 +90,10 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         {
             return
                 """
-                SELECT Id, Title, Scale, CategoryId,
-                       ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number
+                SELECT Id, Title, Scale, CategoryId
                 FROM Songs
-                WHERE CategoryId = @CategoryId
-                ORDER BY Number;
+                WHERE (@CategoryId IS NULL OR CategoryId = @CategoryId)
+                  AND (@FavoritesOnly = 0 OR Id IN (SELECT SongId FROM Favorites));
                 """;
         }
 
@@ -106,16 +114,56 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
             $"""
             WITH CategorySongs AS MATERIALIZED (
                 SELECT Id, Title, Scale, CategoryId,
-                       ROW_NUMBER() OVER (ORDER BY CAST(Id AS INTEGER), Id) - 1 AS Number,
-                       {normalizeFunction}(Title || ' ' || COALESCE(Content, '')) AS SearchText
+                       {normalizeFunction}({searchedText}) AS SearchText
                 FROM Songs
-                WHERE CategoryId = @CategoryId
+                WHERE (@CategoryId IS NULL OR CategoryId = @CategoryId)
+                  AND (@FavoritesOnly = 0 OR Id IN (SELECT SongId FROM Favorites))
             )
-            SELECT Id, Title, Scale, CategoryId, Number
+            SELECT Id, Title, Scale, CategoryId
             FROM CategorySongs
-            WHERE {string.Join(" AND ", conditions)}
-            ORDER BY Number;
+            WHERE {string.Join(" AND ", conditions)};
             """;
+    }
+
+    public async Task<bool> IsFavoriteAsync(string songId)
+    {
+        await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
+
+        await using var connection = sqliteDatabase.CreateConnection();
+        await connection.OpenAsync().ConfigureAwait(false);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT EXISTS(SELECT 1 FROM Favorites WHERE SongId = @SongId);";
+        command.Parameters.AddWithValue("@SongId", songId);
+
+        var result = await command.ExecuteScalarAsync().ConfigureAwait(false);
+        return result is long exists && exists == 1;
+    }
+
+    public async Task SetFavoriteAsync(string songId, bool isFavorite)
+    {
+        await sqliteDatabase.EnsureCreatedAsync().ConfigureAwait(false);
+
+        await using var connection = sqliteDatabase.CreateConnection();
+        await connection.OpenAsync().ConfigureAwait(false);
+
+        await using var command = connection.CreateCommand();
+        if (isFavorite)
+        {
+            command.CommandText =
+                """
+                INSERT OR IGNORE INTO Favorites (SongId, AddedAt)
+                VALUES (@SongId, @AddedAt);
+                """;
+            command.Parameters.AddWithValue("@AddedAt", DateTime.UtcNow.ToString("O"));
+        }
+        else
+        {
+            command.CommandText = "DELETE FROM Favorites WHERE SongId = @SongId;";
+        }
+
+        command.Parameters.AddWithValue("@SongId", songId);
+        await command.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     public async Task<List<SongCategory>> GetCategoriesFromDatabaseAsync()

@@ -1,94 +1,41 @@
 ﻿@page "/"
-@using eHarfaApp.Shared.Services
-@inject IFormFactor FormFactor
 
 <section class="home-page">
-    <PageTitle>@PageTitle</PageTitle>
-    <SectionContent SectionName="page-title">@PageTitle</SectionContent>
+    <PageTitle>eHarfa</PageTitle>
+    <SectionContent SectionName="page-title">eHarfa</SectionContent>
 
     <MudContainer Class="home-container">
-        <div class="search-row">
-            <MudTextField
-                T="string"
-                @bind-Value="Search"
-                Immediate="true"
-                Clearable="true"
-                Label="Cautare"
-                Class="search-field"
-                Adornment="Adornment.End"
-                AdornmentIcon="@Icons.Material.Outlined.Search" />
-            <MudIconButton
-                Icon="@Icons.Material.Outlined.Tune"
-                Color="@(_showAdvancedSearch || HasCustomSearchOptions ? Color.Primary : Color.Default)"
-                aria-label="Cautare avansata"
-                title="Cautare avansata"
-                OnClick="ToggleAdvancedSearch" />
-        </div>
-        <MudCollapse Expanded="_showAdvancedSearch" Class="advanced-search-collapse">
-            <div class="advanced-search">
-                <MudCheckBox
-                    T="bool"
-                    Value="SearchOptions.WithDiacritics"
-                    ValueChanged="OnWithDiacriticsChanged"
-                    Label="Cu diacritice"
-                    Color="Color.Primary"
-                    Dense="true" />
-                <MudCheckBox
-                    T="bool"
-                    Value="SearchOptions.IgnoreWordOrder"
-                    ValueChanged="OnIgnoreWordOrderChanged"
-                    Label="Ignora ordinea cuvintelor"
-                    Color="Color.Primary"
-                    Dense="true" />
+        <MudToggleGroup
+            T="HomeView"
+            SelectionMode="SelectionMode.SingleSelection"
+            Value="HomeState.View"
+            ValueChanged="ShowView"
+            FixedContent="true"
+            CheckMark="false"
+            Color="Color.Primary"
+            Class="home-view-switch">
+            <MudToggleItem Value="HomeView.AllSongs" Text="Toate cântările" />
+            <MudToggleItem Value="HomeView.Categories" Text="Categorii" />
+        </MudToggleGroup>
+
+        @* Swipe left / right switches between the two views. Both views stay
+           rendered (only hidden), so the search and the list are kept. *@
+        <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="home-views">
+            <div class="home-view @(HomeState.View == HomeView.AllSongs ? "" : "home-view-hidden")">
+                <SongBrowser />
             </div>
-        </MudCollapse>
-        <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="category-tabs">
-            @* The song list is rendered outside MudTabs, in its own scroll
-               container, as plain lightweight rows (no Virtualize). Virtualize
-               inserted a miscalculated empty spacer above the rows, which pushed
-               short search results to the middle of the screen. *@
-            <div @key="_listVersion" class="song-list" role="list">
-                @foreach (var song in CategorySongs)
-                {
-                    <div @key="song.Id"
-                         class="song-item mud-typography mud-typography-body1"
-                         role="listitem"
-                         @onclick="() => SelectSong(song.Id)">
-                        @GetSongDisplayText(song)
-                    </div>
-                }
-                @if (CategorySongs.Count == 0 && !string.IsNullOrWhiteSpace(Search))
-                {
-                    <div class="song-list-empty mud-typography mud-typography-body1">
-                        Nicio cântare găsită.
-                    </div>
-                }
-            </div>
-            @* MudTabs is used only as the bottom category bar. *@
-            <MudTabs
-                Outlined="false"
-                ApplyEffectsToContainer="true"
-                TabPanelsClass="py-0"
-                Border="false"
-                Centered="true"
-                MinimumTabWidth="160px"
-                @bind-ActivePanelIndex="SelectedCategory"
-                Position="Position.Bottom"
-            >
-                @foreach (var category in Categories)
-                {
-                    <MudTabPanel ID="@category.Id" Icon="@category.Icon" />
-                }
-            </MudTabs>
-            <div class="category-navigation" aria-label="Navigare categorii">
-                <MudIconButton Icon="@Icons.Material.Outlined.ChevronLeft"
-                               aria-label="Categoria anterioară"
-                               Disabled="@(SelectedCategory == 0)"
-                               OnClick="ShowPreviousCategoryAsync" />
-                <MudIconButton Icon="@Icons.Material.Outlined.ChevronRight"
-                               aria-label="Categoria următoare"
-                               Disabled="@(Categories.Count == 0 || SelectedCategory >= Categories.Count - 1)"
-                               OnClick="ShowNextCategoryAsync" />
+            <div class="home-view @(HomeState.View == HomeView.Categories ? "" : "home-view-hidden")">
+                <div class="category-list" role="list">
+                    @foreach (var category in Categories)
+                    {
+                        <div @key="category.Id"
+                             class="category-item mud-typography mud-typography-body1"
+                             role="listitem"
+                             @onclick="() => OpenCategory(category.Id)">
+                            @CategoryDisplayNames.GetNumberedName(category)
+                        </div>
+                    }
+                </div>
             </div>
         </MudSwipeArea>
     </MudContainer>

@@ -14,28 +14,18 @@ public partial class SettingsPage: ComponentBase
     private ISnackbar Snackbar { get; set; } = null!;
 
     private Settings _settings = null!;
-    private bool _nightMode;
     private List<string> _fontFamilies = [];
 
-    [CascadingParameter(Name = "DarkMode")]
-    public bool NightMode
+    /// <summary>
+    /// Saves the theme (Automat / Zi / Noapte). MainLayout listens to
+    /// SettingsChanged and applies the new theme immediately.
+    /// </summary>
+    private async Task OnApplicationColorChanged(ApplicationColor value)
     {
-        get => _nightMode;
-        set
-        {
-            if (_nightMode == value) return;
-            _nightMode = value;
-            IsDarkModeChanged.InvokeAsync(value);
-            _ = PersistNightModeAsync(value);
-        }
-    }
+        if (_settings.ApplicationColor == value)
+            return;
 
-    [CascadingParameter(Name = "DarkModeChanged")]
-    public EventCallback<bool> IsDarkModeChanged { get; set; }
-
-    private async Task PersistNightModeAsync(bool isDark)
-    {
-        _settings.ApplicationColor = isDark ? ApplicationColor.Dark : ApplicationColor.Light;
+        _settings.ApplicationColor = value;
         await SaveSettingsAsync().ConfigureAwait(false);
     }
     
@@ -44,7 +34,6 @@ public partial class SettingsPage: ComponentBase
         await base.OnInitializedAsync();
         _settings = await GetSettingsAsync().ConfigureAwait(false);
         _fontFamilies = await GetFontFamiliesAsync().ConfigureAwait(false);
-        _nightMode = _settings.ApplicationColor == ApplicationColor.Dark;
     }
 
     private async Task<List<string>> GetFontFamiliesAsync()

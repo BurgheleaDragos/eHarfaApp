@@ -1,5 +1,20 @@
 window.eHarfa = window.eHarfa || {};
 
+// Hides the full-screen start-up photo (only the mobile app has it), after it
+// was visible for at least minVisibleMs, with a short fade.
+window.eHarfa.hideStartupScreen = (minVisibleMs) => {
+    const screen = document.getElementById("startup-screen");
+    if (!screen) return;
+
+    const visibleFor = Date.now() - (window.eHarfaStartTime || 0);
+    const wait = Math.max(0, (minVisibleMs || 0) - visibleFor);
+
+    setTimeout(() => {
+        screen.classList.add("startup-screen-hidden");
+        setTimeout(() => screen.remove(), 450);
+    }, wait);
+};
+
 window.eHarfa.navigateBack = (fallbackUrl) => {
     if (window.history.length > 1) {
         window.history.back();
@@ -55,6 +70,22 @@ function downloadPdfBytes(fileName, bytes) {
 
 window.eHarfa.downloadPdfFromBase64 = (fileName, base64Content) => {
     downloadPdfBytes(fileName, base64ToBytes(base64Content));
+};
+
+// Shares the lyrics as plain text; where the browser cannot share, copies them.
+window.eHarfa.shareSongText = async (title, text) => {
+    if (navigator.share) {
+        try {
+            await navigator.share({ title, text });
+            return "shared";
+        } catch (error) {
+            if (error && error.name === "AbortError") {
+                return "cancelled";
+            }
+        }
+    }
+
+    return (await window.eHarfa.copyToClipboard(text)) ? "copied" : "failed";
 };
 
 window.eHarfa.shareSongPdf = async (fileName, base64Content, title) => {

@@ -23,6 +23,17 @@ public class MauiPdfExportService : IPdfExportService
         return ShareResult.Shared;
     }
 
+    public async Task<ShareResult> ShareSongTextAsync(string title, string text)
+    {
+        await Share.Default.RequestAsync(new ShareTextRequest
+        {
+            Title = title,
+            Text = text
+        });
+
+        return ShareResult.Shared;
+    }
+
     private static async Task<string> WritePdfToCacheAsync(Song song)
     {
         var printableSong = new Song

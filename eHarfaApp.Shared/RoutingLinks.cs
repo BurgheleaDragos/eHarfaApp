@@ -8,4 +8,9 @@ public static class RoutingLinks
     {
         return $"{SongPageLink}{id}";
     }
+
+    public static string GetCategoryPageLink(string categoryId)
+    {
+        return $"/category/{Uri.EscapeDataString(categoryId)}";
+    }
 }

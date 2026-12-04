@@ -74,6 +74,11 @@ public class SqliteDatabase(IConfiguration configuration)
                 CREATE TABLE IF NOT EXISTS FontFamilies (
                     Name TEXT PRIMARY KEY
                 );
+
+                CREATE TABLE IF NOT EXISTS Favorites (
+                    SongId TEXT PRIMARY KEY,
+                    AddedAt TEXT NOT NULL
+                );
                 """;
 
             await command.ExecuteNonQueryAsync().ConfigureAwait(false);

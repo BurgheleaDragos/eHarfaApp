@@ -1,0 +1,63 @@
+/* The browser fills the height it gets from its parent; only the list scrolls. */
+.song-browser {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* Search bar with the advanced search button on its right. */
+::deep .search-row {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+}
+
+::deep .search-row .search-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+::deep .advanced-search-collapse {
+    flex-shrink: 0;
+}
+
+::deep .advanced-search {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    padding-bottom: 4px;
+}
+
+/* The list takes all the free space and scrolls by itself. */
+::deep .song-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-block: 8px;
+}
+
+/* Compact rows (one line per title, like a hymn book index), so 20+ titles
+   fit on a phone screen. The size follows the font size from Settings. */
+::deep .song-item {
+    padding: 4px 16px;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+::deep .song-item:active {
+    background-color: var(--mud-palette-action-default-hover);
+}
+
+::deep .song-list-empty {
+    padding: 8px 16px;
+    color: var(--mud-palette-text-secondary);
+}

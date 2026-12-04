@@ -8,7 +8,24 @@ namespace eHarfaApp.Shared.Layout;
 
 public partial class MainLayout : LayoutComponentBase, IDisposable
 {
-    private const string HeaderColor = "#512BDF";
+    // Main color of the app (header, buttons, check boxes, active tab): a pale sage green.
+    // The same value is used in eHarfaApp/wwwroot/app.css, App.xaml, the Android
+    // colors.xml and the splash screen color in eHarfaApp.csproj.
+    private const string HeaderColor = "#5B8C6A";
+
+    // Day theme: black text on a light cream background (easier on the eyes than pure white).
+    private const string DayBackground = "#FAF6EC";
+    private const string DaySurface = "#FFFDF8";
+    private const string DayText = "#1C1B1A";
+    private const string DayTextSecondary = "#5F5A52";
+    private const string DayLines = "#E6DFCF";
+
+    // Night theme: light text on a dark background.
+    private const string NightBackground = "#121212";
+    private const string NightSurface = "#1E1E1E";
+    private const string NightText = "#EDEAE4";
+    private const string NightTextSecondary = "#B8B2A7";
+    private const string NightLines = "#333333";
 
     [Inject]
     private ISettingsService SettingsService { get; set; } = null!;
@@ -16,11 +33,26 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
-    private bool _drawerOpen = true;
-    private bool _disableBackBtn = false;
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = null!;
+
+    /// <summary>The four sections of the bottom bar.</summary>
+    private enum MainSection
+    {
+        Songs,
+        Favorites,
+        Account,
+        Settings
+    }
+
+    private MainSection _activeSection = MainSection.Songs;
+
+    // True on the pages opened directly from the bottom bar (no back button there).
+    private bool _isMainSection = true;
     private MudThemeProvider _mudThemeProvider = null!;
     private bool _isDarkMode;
     private bool _useSystemDarkMode = true;
+    private bool _systemIsDarkMode;
     private Settings? _settings;
     private MudTheme _theme = new();
 
@@ -36,11 +68,38 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         }
         ApplySettings(_settings);
         SettingsService.SettingsChanged += OnSettingsChanged;
+
+        UpdateNavigationState(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
     }
 
-    private void DrawerToggle()
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
-        _drawerOpen = !_drawerOpen;
+        UpdateNavigationState(e.Location);
+        InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Selects the active bottom-bar section and the back button from the current page.</summary>
+    private void UpdateNavigationState(string uri)
+    {
+        var path = NavigationManager.ToBaseRelativePath(uri);
+        var queryIndex = path.IndexOfAny(new[] { '?', '#' });
+        if (queryIndex >= 0)
+            path = path[..queryIndex];
+        path = path.Trim('/');
+
+        _activeSection = path switch
+        {
+            _ when path.StartsWith("favorites", StringComparison.OrdinalIgnoreCase) => MainSection.Favorites,
+            _ when path.StartsWith("account", StringComparison.OrdinalIgnoreCase) => MainSection.Account,
+            _ when path.StartsWith("settings", StringComparison.OrdinalIgnoreCase) => MainSection.Settings,
+            _ => MainSection.Songs
+        };
+
+        _isMainSection = path.Length == 0
+                         || path.Equals("favorites", StringComparison.OrdinalIgnoreCase)
+                         || path.Equals("account", StringComparison.OrdinalIgnoreCase)
+                         || path.Equals("settings", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task NavigateBackAsync()
@@ -52,8 +111,34 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     {
         if (firstRender)
         {
+            // "Automat": follow the day/night setting of the phone, from the start
+            // of the app and whenever it changes.
+            _systemIsDarkMode = await _mudThemeProvider.GetSystemDarkModeAsync();
+            if (_useSystemDarkMode)
+                _isDarkMode = _systemIsDarkMode;
+
+            // The app is rendered: start hiding the start-up photo first, so it
+            // never stays on screen even if something below fails.
+            await HideStartupScreenAsync();
+
             await _mudThemeProvider.WatchSystemDarkModeAsync(OnSystemDarkModeChanged);
             StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Hides the full-screen start-up photo of the mobile app once the app is
+    /// rendered (kept at least 1.5 seconds, so it does not just flash).
+    /// </summary>
+    private async Task HideStartupScreenAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("eHarfa.hideStartupScreen", 1500);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
         }
     }
 
@@ -61,28 +146,43 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     {
         _settings = settings;
         _useSystemDarkMode = settings.ApplicationColor == ApplicationColor.Automatic;
-        if (!_useSystemDarkMode)
-            _isDarkMode = settings.ApplicationColor == ApplicationColor.Dark;
+        _isDarkMode = _useSystemDarkMode
+            ? _systemIsDarkMode
+            : settings.ApplicationColor == ApplicationColor.Dark;
 
         _theme = BuildTheme(settings.FontFamily);
     }
 
     private static MudTheme BuildTheme(string fontFamily)
     {
-        var families = new[] { fontFamily, "sans-serif" };
+        var families = new[] { fontFamily, "Inter", "sans-serif" };
         return new MudTheme
         {
             PaletteLight = new PaletteLight
             {
                 Primary = HeaderColor,
                 AppbarBackground = HeaderColor,
-                AppbarText = "#FFFFFF"
+                AppbarText = "#FFFFFF",
+                Background = DayBackground,
+                Surface = DaySurface,
+                DrawerBackground = DaySurface,
+                TextPrimary = DayText,
+                TextSecondary = DayTextSecondary,
+                LinesDefault = DayLines,
+                Divider = DayLines
             },
             PaletteDark = new PaletteDark
             {
                 Primary = HeaderColor,
                 AppbarBackground = HeaderColor,
-                AppbarText = "#FFFFFF"
+                AppbarText = "#FFFFFF",
+                Background = NightBackground,
+                Surface = NightSurface,
+                DrawerBackground = NightSurface,
+                TextPrimary = NightText,
+                TextSecondary = NightTextSecondary,
+                LinesDefault = NightLines,
+                Divider = NightLines
             },
             Typography = new Typography
             {
@@ -112,23 +212,18 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
 
     private Task OnSystemDarkModeChanged(bool newValue)
     {
+        _systemIsDarkMode = newValue;
         if (_useSystemDarkMode)
         {
             _isDarkMode = newValue;
-            StateHasChanged();
+            return InvokeAsync(StateHasChanged);
         }
-        return Task.CompletedTask;
-    }
-
-    private Task OnDarkModeChangedFromSettings(bool newValue)
-    {
-        _isDarkMode = newValue;
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
     public void Dispose()
     {
         SettingsService.SettingsChanged -= OnSettingsChanged;
+        NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }
