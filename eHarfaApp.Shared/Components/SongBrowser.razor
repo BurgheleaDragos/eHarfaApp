@@ -47,10 +47,17 @@
 
     @* Plain lightweight rows in their own scroll container (no Virtualize: it
        inserted a miscalculated empty spacer above short search results).
-       @key recreates the list on every load, so it starts again from the top. *@
-    <div @key="_listVersion" class="song-list" role="list">
-        @foreach (var song in Songs)
+       Only the first rows are rendered; more are added while scrolling (see
+       ShowMoreSongs), so even "Toate cântările" (4365 songs) opens instantly. *@
+    <div @ref="_listElement" class="song-list" role="list">
+        @{
+            // A fixed copy of the list and of the row count for this render.
+            var songs = Songs;
+            var visibleCount = Math.Min(_renderedRowCount, songs.Count);
+        }
+        @for (var index = 0; index < visibleCount; index++)
         {
+            var song = songs[index];
             <div @key="song.Id"
                  class="song-item mud-typography mud-typography-body1"
                  role="listitem"
