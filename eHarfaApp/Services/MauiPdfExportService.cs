@@ -46,7 +46,8 @@ public class MauiPdfExportService : IPdfExportService
             Content = NormalizeContent(song.Content)
         };
 
-        var pdfBytes = SongPdfDocument.Generate(printableSong);
+        // Building the PDF takes a moment: it runs off the UI thread, so the screen stays responsive.
+        var pdfBytes = await Task.Run(() => SongPdfDocument.Generate(printableSong));
         var fileName = $"{ToSafeFileName(song.Title)}.pdf";
         var filePath = Path.Combine(FileSystem.Current.CacheDirectory, fileName);
 
