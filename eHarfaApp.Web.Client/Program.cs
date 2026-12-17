@@ -11,6 +11,7 @@ builder.Services.AddMudServices(config =>
     config.SnackbarConfiguration.ShowTransitionDuration = 150;
     config.SnackbarConfiguration.HideTransitionDuration = 150;
     config.SnackbarConfiguration.VisibleStateDuration = 2000;
+    config.SnackbarConfiguration.PositionClass = MudBlazor.Defaults.Classes.Position.BottomCenter;
 });
 
 // Add device-specific services used by the eHarfaApp.Shared project

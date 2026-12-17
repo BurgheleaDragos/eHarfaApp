@@ -31,6 +31,7 @@ public static class MauiProgram
             config.SnackbarConfiguration.ShowTransitionDuration = 150;
             config.SnackbarConfiguration.HideTransitionDuration = 150;
             config.SnackbarConfiguration.VisibleStateDuration = 2000;
+            config.SnackbarConfiguration.PositionClass = MudBlazor.Defaults.Classes.Position.BottomCenter;
         });
         builder.Services.AddMauiBlazorWebView();
 

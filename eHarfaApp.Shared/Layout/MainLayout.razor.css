@@ -50,6 +50,15 @@
     font-weight: 800;
     font-family: var(--mud-typography-default-family);
     text-align: center;
+    /* Long song titles: at most 2 lines, ending with "…", never cut at the top. */
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 ::deep .mud-toolbar-appbar {

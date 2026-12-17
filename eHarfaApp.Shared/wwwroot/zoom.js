@@ -23,21 +23,25 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
         secondTouch.clientX - firstTouch.clientX,
         secondTouch.clientY - firstTouch.clientY);
 
+    // While pinching, the size is changed directly in the page once per frame, so the
+    // zoom follows the fingers smoothly. .NET is told only once, when the pinch ends.
     const reportFontSize = (fontSize, immediately = false) => {
         pendingFontSize = Math.min(maxFontSize, Math.max(minFontSize, fontSize));
-        if (!immediately && Math.abs(pendingFontSize - lastReportedFontSize) < 0.01) return;
 
-        const update = () => {
+        const draw = () => {
             animationFrame = 0;
-            lastReportedFontSize = pendingFontSize;
-            dotNetRef.invokeMethodAsync('OnFontSizeChanged', pendingFontSize);
+            el.style.fontSize = `${pendingFontSize}rem`;
         };
 
         if (immediately) {
             if (animationFrame) cancelAnimationFrame(animationFrame);
-            update();
+            draw();
+            if (Math.abs(pendingFontSize - lastReportedFontSize) >= 0.01) {
+                lastReportedFontSize = pendingFontSize;
+                dotNetRef.invokeMethodAsync('OnFontSizeChanged', pendingFontSize);
+            }
         } else if (!animationFrame) {
-            animationFrame = requestAnimationFrame(update);
+            animationFrame = requestAnimationFrame(draw);
         }
     };
 
@@ -46,6 +50,7 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
             pinchStartDistance = getDistance(event.touches[0], event.touches[1]);
             pinchStartFontSize = parseFloat(getComputedStyle(el).fontSize) / rootFontSize;
             lastReportedFontSize = pinchStartFontSize;
+            pendingFontSize = pinchStartFontSize;
             longPressStart = null;
             return;
         }
@@ -106,6 +111,7 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
     };
 
     const onTouchCancel = () => {
+        if (pinchStartDistance > 0) reportFontSize(pendingFontSize, true);
         pinchStartDistance = 0;
         longPressStart = null;
     };
