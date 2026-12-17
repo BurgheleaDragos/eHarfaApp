@@ -15,6 +15,58 @@ window.eHarfa.hideStartupScreen = (minVisibleMs) => {
     }, wait);
 };
 
+// Song lists render only their first rows; while the user scrolls near the end,
+// .NET is asked to render more (SongBrowser.ShowMoreSongs).
+window.eHarfa.initListPaging = (listElement, dotNetRef) => {
+    if (!listElement || listElement.__eHarfaPaging) return;
+
+    let busy = false;
+    let frame = 0;
+
+    const check = () => {
+        frame = 0;
+        // A hidden list (e.g. "Toate cântările" while "Categorii" is shown) has no height.
+        if (busy || listElement.clientHeight === 0) return;
+
+        const remaining = listElement.scrollHeight - listElement.scrollTop - listElement.clientHeight;
+        if (remaining > listElement.clientHeight * 1.5) return;
+
+        busy = true;
+        dotNetRef.invokeMethodAsync("ShowMoreSongs")
+            .then((hasMore) => {
+                busy = false;
+                // The screen may still not be full: check again after the new rows are drawn.
+                if (hasMore) setTimeout(scheduleCheck, 50);
+            })
+            .catch(() => { busy = false; });
+    };
+
+    const scheduleCheck = () => {
+        if (!frame) frame = requestAnimationFrame(check);
+    };
+
+    listElement.addEventListener("scroll", scheduleCheck, { passive: true });
+    listElement.__eHarfaPaging = {
+        check: scheduleCheck,
+        dispose: () => {
+            listElement.removeEventListener("scroll", scheduleCheck);
+            if (frame) cancelAnimationFrame(frame);
+        }
+    };
+};
+
+// New results: back to the top of the list, then fill the screen if needed.
+window.eHarfa.resetListPaging = (listElement) => {
+    if (!listElement) return;
+    listElement.scrollTop = 0;
+    listElement.__eHarfaPaging?.check();
+};
+
+window.eHarfa.disposeListPaging = (listElement) => {
+    listElement?.__eHarfaPaging?.dispose();
+    if (listElement) delete listElement.__eHarfaPaging;
+};
+
 window.eHarfa.navigateBack = (fallbackUrl) => {
     if (window.history.length > 1) {
         window.history.back();

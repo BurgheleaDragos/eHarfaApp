@@ -5,8 +5,13 @@ using MudBlazor;
 
 namespace eHarfaApp.Shared.Pages;
 
-public partial class SettingsPage: ComponentBase
+public partial class SettingsPage: ComponentBase, IDisposable
 {
+    // The font size is saved only after the user stops typing / tapping for a moment,
+    // so the screen is not flooded with "saved" messages for every digit.
+    private const int FontSizeSaveDelayMilliseconds = 500;
+    private CancellationTokenSource? _fontSizeSave;
+
     [Inject]
     private ISettingsService SettingsService { get; set; } = null!;
 
@@ -77,7 +82,28 @@ public partial class SettingsPage: ComponentBase
     private async Task OnFontSizeChanged(int value)
     {
         _settings.FontSize = value;
+
+        _fontSizeSave?.Cancel();
+        _fontSizeSave?.Dispose();
+        _fontSizeSave = new CancellationTokenSource();
+        var cancellationToken = _fontSizeSave.Token;
+
+        try
+        {
+            await Task.Delay(FontSizeSaveDelayMilliseconds, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
         await SaveSettingsAsync().ConfigureAwait(false);
+    }
+
+    public void Dispose()
+    {
+        _fontSizeSave?.Cancel();
+        _fontSizeSave?.Dispose();
     }
 
     private async Task OnFontFamilyChanged(string? value)

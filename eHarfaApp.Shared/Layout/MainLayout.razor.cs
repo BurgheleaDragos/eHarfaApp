@@ -134,7 +134,7 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     {
         try
         {
-            await JS.InvokeVoidAsync("eHarfa.hideStartupScreen", 1500);
+            await JS.InvokeVoidAsync("eHarfa.hideStartupScreen", 700);
         }
         catch (Exception ex)
         {
@@ -206,8 +206,12 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
 
     private void OnSettingsChanged(Settings settings)
     {
-        ApplySettings(settings);
-        InvokeAsync(StateHasChanged);
+        // Applied and drawn in one step on the UI thread.
+        _ = InvokeAsync(() =>
+        {
+            ApplySettings(settings);
+            StateHasChanged();
+        });
     }
 
     private Task OnSystemDarkModeChanged(bool newValue)

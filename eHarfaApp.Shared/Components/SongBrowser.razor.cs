@@ -1,12 +1,21 @@
 using eHarfaApp.Shared.DAL;
 using eHarfaApp.Shared.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace eHarfaApp.Shared.Components;
 
-public partial class SongBrowser : ComponentBase, IDisposable
+public partial class SongBrowser : ComponentBase, IAsyncDisposable
 {
-    private const int SearchDebounceMilliseconds = 300;
+    private const int SearchDebounceMilliseconds = 200;
+
+    // Rows rendered at first (a few screens) and added each time the user
+    // scrolls near the end of the list.
+    private const int InitialRowCount = 80;
+    private const int RowsPerPage = 200;
+
+    [Inject]
+    public IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     public ISongService SongService { get; set; } = null!;
@@ -35,9 +44,13 @@ public partial class SongBrowser : ComponentBase, IDisposable
     private CancellationTokenSource? _searchDebounce;
     private int _loadVersion;
 
-    // Changed every time a new list is loaded. It is used as @key for the list
-    // container, so the list is recreated and the scroll starts from the top.
-    private int _listVersion;
+    private ElementReference _listElement;
+    private DotNetObjectReference<SongBrowser>? _dotNetRef;
+    private int _renderedRowCount = InitialRowCount;
+
+    // Set when new results arrive: after they are rendered, the list scrolls
+    // back to the top.
+    private bool _scrollToTopPending;
 
     private List<Song> Songs { get; set; } = [];
 
@@ -105,19 +118,23 @@ public partial class SongBrowser : ComponentBase, IDisposable
         {
             var songs = await SongService.GetSongSummariesFromDatabaseAsync(CategoryId, Search, SearchOptions, FavoritesOnly).ConfigureAwait(false);
 
-            if (loadVersion != Volatile.Read(ref _loadVersion))
-                return;
+            // The list is changed only on the UI thread, never while it is being rendered.
+            await InvokeAsync(() =>
+            {
+                if (loadVersion != Volatile.Read(ref _loadVersion))
+                    return;
 
-            Songs = songs;
-            _isLoaded = true;
-            _listVersion++;
+                Songs = songs;
+                _isLoaded = true;
+                _renderedRowCount = InitialRowCount;
+                _scrollToTopPending = true;
+                StateHasChanged();
+            });
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
         }
-
-        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>True when an advanced search option differs from its default value.</summary>
@@ -163,9 +180,72 @@ public partial class SongBrowser : ComponentBase, IDisposable
         NavigationManager.NavigateTo(RoutingLinks.GetSongPageLink(songId));
     }
 
-    public void Dispose()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                _dotNetRef = DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("eHarfa.initListPaging", _listElement, _dotNetRef);
+            }
+
+            if (_scrollToTopPending)
+            {
+                _scrollToTopPending = false;
+                await JS.InvokeVoidAsync("eHarfa.resetListPaging", _listElement);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is closing.
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Called from JavaScript when the user scrolls near the end of the list:
+    /// renders the next rows. Returns true while there are more rows.
+    /// </summary>
+    [JSInvokable]
+    public async Task<bool> ShowMoreSongs()
+    {
+        var hasMore = false;
+
+        await InvokeAsync(() =>
+        {
+            if (_renderedRowCount >= Songs.Count)
+                return;
+
+            _renderedRowCount += RowsPerPage;
+            hasMore = _renderedRowCount < Songs.Count;
+            StateHasChanged();
+        });
+
+        return hasMore;
+    }
+
+    public async ValueTask DisposeAsync()
     {
         _searchDebounce?.Cancel();
         _searchDebounce?.Dispose();
+
+        try
+        {
+            await JS.InvokeVoidAsync("eHarfa.disposeListPaging", _listElement);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The WebView has already been disposed.
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        _dotNetRef?.Dispose();
     }
 }

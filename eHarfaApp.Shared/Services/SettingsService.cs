@@ -90,8 +90,9 @@ public class SettingsService(IConfiguration configuration, SqliteDatabase sqlite
 
     public async Task UpdateSettingsInDatabaseAsync(Settings settings)
     {
-        await SaveSettingsToDatabaseAsync(settings);
+        // The new look is applied at once; the database is written off the UI thread.
         SettingsChanged?.Invoke(settings);
+        await Task.Run(() => SaveSettingsToDatabaseAsync(settings)).ConfigureAwait(false);
     }
 
     public async Task<List<string>> GetFontFamiliesFromDatabaseAsync()

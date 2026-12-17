@@ -97,17 +97,20 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         if (Song == null)
             return;
 
+        // The star and the message change at once; the save runs in the background.
+        var isFavorite = !_isFavorite;
+        _isFavorite = isFavorite;
+        Snackbar.Add(
+            isFavorite ? "Cântarea a fost adăugată la favorite." : "Cântarea a fost scoasă de la favorite.",
+            Severity.Success);
+
         try
         {
-            var isFavorite = !_isFavorite;
             await SongService.SetFavoriteAsync(Song.Id, isFavorite);
-            _isFavorite = isFavorite;
-            Snackbar.Add(
-                isFavorite ? "Cântarea a fost adăugată la favorite." : "Cântarea a fost scoasă de la favorite.",
-                Severity.Success);
         }
         catch (Exception ex)
         {
+            _isFavorite = !isFavorite;
             Snackbar.Add($"Favoritele nu au putut fi salvate: {ex.Message}", Severity.Error);
         }
     }
