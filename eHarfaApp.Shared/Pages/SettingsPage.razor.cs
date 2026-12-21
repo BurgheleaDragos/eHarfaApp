@@ -70,13 +70,10 @@ public partial class SettingsPage: ComponentBase, IDisposable
         return SettingsService.GetDefaultSettings();
     }
 
-    private async Task SaveSettingsAsync(bool showConfirmation = true)
+    // Settings are saved silently: the change itself (theme, font) is the confirmation.
+    private async Task SaveSettingsAsync()
     {
         await SettingsService.UpdateSettingsInDatabaseAsync(_settings).ConfigureAwait(false);
-        if (showConfirmation)
-        {
-            Snackbar.Add("Setările au fost salvate.", Severity.Success);
-        }
     }
 
     private async Task OnFontSizeChanged(int value)

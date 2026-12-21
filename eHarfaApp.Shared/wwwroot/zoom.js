@@ -164,6 +164,7 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
         if (longPressStart && !longPressStart.moved && Date.now() - longPressStart.time >= 550) {
             event.preventDefault();
             const copied = await window.eHarfa.copyToClipboard(textToCopy);
+            if (copied && navigator.vibrate) navigator.vibrate(30);
             dotNetRef.invokeMethodAsync('OnSongCopied', copied);
         }
 

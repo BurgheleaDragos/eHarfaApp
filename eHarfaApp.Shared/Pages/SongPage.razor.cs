@@ -78,9 +78,9 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     [JSInvokable]
     public void OnSongCopied(bool copied)
     {
-        Snackbar.Add(
-            copied ? "Cântarea a fost copiată în clipboard." : "Copierea nu este disponibilă pe acest dispozitiv.",
-            copied ? Severity.Success : Severity.Error);
+        // A successful copy is confirmed by a short vibration (zoom.js); only a failure is shown.
+        if (!copied)
+            Snackbar.Add("Copierea nu este disponibilă pe acest dispozitiv.", Severity.Error);
     }
 
     private async Task<Song?> GetSongByIdAsync(string id)
@@ -103,12 +103,9 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         if (Song == null)
             return;
 
-        // The star and the message change at once; the save runs in the background.
+        // The star changes at once (no message); the save runs in the background.
         var isFavorite = !_isFavorite;
         _isFavorite = isFavorite;
-        Snackbar.Add(
-            isFavorite ? "Cântarea a fost adăugată la favorite." : "Cântarea a fost scoasă de la favorite.",
-            Severity.Success);
 
         try
         {
@@ -133,9 +130,7 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         try
         {
             var text = $"{GetSongTextForClipboard()}\n\n— trimis din aplicația eHarfa";
-            var result = await PdfExportService.ShareSongTextAsync(Song.Title, text);
-            if (result == ShareResult.Copied)
-                Snackbar.Add("Versurile au fost copiate. Le poți lipi în orice aplicație.", Severity.Info);
+            await PdfExportService.ShareSongTextAsync(Song.Title, text);
         }
         catch (Exception ex)
         {
@@ -208,7 +203,6 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         try
         {
             await PdfExportService.ExportSongAsync(Song);
-            Snackbar.Add("PDF-ul a fost generat.", Severity.Success);
         }
         catch (Exception ex)
         {
