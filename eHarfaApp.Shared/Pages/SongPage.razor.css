@@ -17,6 +17,7 @@
     align-items: flex-end;
     gap: 14px;
     pointer-events: none;
+    transition: opacity 200ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Darkens and blurs the lyrics while the actions are open; a tap on it closes them. */

@@ -180,6 +180,51 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
 
     const onContextMenu = (event) => event.preventDefault();
 
+    // One tap on the song hides the header, the bottom bar and the action button,
+    // so only the lyrics stay on screen; another tap brings them back.
+    // Scrolling, pinching, swiping, a long press or a tap that only stops a
+    // scroll do not count as a tap.
+    const tapArea = el.closest(".mud-main-content") || el;
+    const tapMaxDuration = 350;
+    const tapMaxMove = 10;
+    let tapStart = null;
+    let lastScrollTime = 0;
+
+    const onAreaScroll = () => { lastScrollTime = Date.now(); };
+
+    const onAreaTouchStart = (event) => {
+        const touch = event.touches[0];
+        const ignored = event.touches.length !== 1
+            || Date.now() - lastScrollTime < 150
+            || event.target.closest?.("button, a, input, .song-actions, .song-actions-backdrop");
+
+        tapStart = ignored ? null : { time: Date.now(), x: touch.clientX, y: touch.clientY };
+    };
+
+    const onAreaTouchMove = (event) => {
+        if (!tapStart) return;
+        const touch = event.touches[0];
+        if (event.touches.length !== 1
+            || Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) > tapMaxMove) {
+            tapStart = null;
+        }
+    };
+
+    const onAreaTouchEnd = (event) => {
+        if (!tapStart) return;
+        const isTap = event.touches.length === 0 && Date.now() - tapStart.time <= tapMaxDuration;
+        tapStart = null;
+        if (isTap) document.documentElement.classList.toggle("eharfa-immersive");
+    };
+
+    const onAreaTouchCancel = () => { tapStart = null; };
+
+    tapArea.addEventListener('scroll', onAreaScroll, { passive: true });
+    tapArea.addEventListener('touchstart', onAreaTouchStart, { passive: true });
+    tapArea.addEventListener('touchmove', onAreaTouchMove, { passive: true });
+    tapArea.addEventListener('touchend', onAreaTouchEnd, { passive: true });
+    tapArea.addEventListener('touchcancel', onAreaTouchCancel, { passive: true });
+
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchmove', onTouchMove, { passive: false });
     el.addEventListener('touchend', onTouchEnd, { passive: false });
@@ -189,6 +234,13 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
     el.__eHarfaSongGestureCleanup = () => {
         if (animationFrame) cancelAnimationFrame(animationFrame);
         indicator.remove();
+        tapArea.removeEventListener('scroll', onAreaScroll);
+        tapArea.removeEventListener('touchstart', onAreaTouchStart);
+        tapArea.removeEventListener('touchmove', onAreaTouchMove);
+        tapArea.removeEventListener('touchend', onAreaTouchEnd);
+        tapArea.removeEventListener('touchcancel', onAreaTouchCancel);
+        // Leaving the song: the header and the bottom bar come back.
+        document.documentElement.classList.remove("eharfa-immersive");
         el.removeEventListener('touchstart', onTouchStart);
         el.removeEventListener('touchmove', onTouchMove);
         el.removeEventListener('touchend', onTouchEnd);
