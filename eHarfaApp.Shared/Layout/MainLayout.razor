@@ -13,7 +13,7 @@
     <MudLayout Class="main">
         <MudAppBar Elevation="1" Class="pt-safe-area-inset-top z-index-9999">
             @* The back button is shown only on inner pages (a category, a song);
-               on the four main sections the bottom bar is used instead. A hidden
+               on the main sections the bottom bar is used instead. A hidden
                placeholder on the right keeps the title centered. *@
             <MudIconButton
                 Icon="@Icons.Material.Outlined.ArrowBackIosNew"
@@ -46,10 +46,6 @@
             <a href="favorites" class="bottom-nav-item @(_activeSection == MainSection.Favorites ? "active" : "")">
                 <MudIcon Icon="@(_activeSection == MainSection.Favorites ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" />
                 <span>Favorite</span>
-            </a>
-            <a href="account" class="bottom-nav-item @(_activeSection == MainSection.Account ? "active" : "")">
-                <MudIcon Icon="@Icons.Material.Outlined.AccountCircle" />
-                <span>Contul meu</span>
             </a>
             <a href="settings" class="bottom-nav-item @(_activeSection == MainSection.Settings ? "active" : "")">
                 <MudIcon Icon="@Icons.Material.Outlined.Settings" />

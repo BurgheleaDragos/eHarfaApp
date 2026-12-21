@@ -24,11 +24,17 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
+    // Registered only by the phone app (hides the Android status and navigation bars).
+    [Inject]
+    private IServiceProvider Services { get; set; } = null!;
+
     [Parameter]
     public string Id { get; set; } = string.Empty;
 
     private Song? Song { get; set; }
     private bool _isFavorite;
+    private bool _actionsOpen;
+    private bool _isFullScreen;
     private double _fontSize = 1.0;
     private string ContentStyle => $"font-size:{_fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture)}rem;";
     private DotNetObjectReference<SongPage>? _dotNetRef;
@@ -137,6 +143,60 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         }
     }
 
+    private void ToggleActions()
+    {
+        _actionsOpen = !_actionsOpen;
+    }
+
+    private void CloseActions()
+    {
+        _actionsOpen = false;
+    }
+
+    /// <summary>Closes the actions menu at once, then runs the chosen action.</summary>
+    private async Task RunActionAsync(Func<Task> action)
+    {
+        _actionsOpen = false;
+        StateHasChanged();
+        await action();
+    }
+
+    private Task ToggleFullScreenAsync() => SetFullScreenAsync(!_isFullScreen);
+
+    /// <summary>
+    /// Full screen: hides the header, the bottom bar and (on the phone) the system bars,
+    /// so only the lyrics are shown. Useful especially in landscape.
+    /// </summary>
+    private async Task SetFullScreenAsync(bool fullScreen)
+    {
+        _isFullScreen = fullScreen;
+
+        try
+        {
+            if (Services.GetService(typeof(ISystemBarsService)) is ISystemBarsService systemBars)
+                await systemBars.SetHiddenAsync(fullScreen);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("eHarfa.setFullScreen", fullScreen);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is closing.
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private Task ExportPdfAsync() => ExportPDF(new MouseEventArgs());
+
     private async Task ExportPDF(MouseEventArgs arg)
     {
         if (Song == null)
@@ -158,6 +218,10 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        // Leaving the song always brings back the header, the bottom bar and the system bars.
+        if (_isFullScreen)
+            await SetFullScreenAsync(false);
+
         try
         {
             await JS.InvokeVoidAsync("eHarfa.disposeSongGestures", "song-content");

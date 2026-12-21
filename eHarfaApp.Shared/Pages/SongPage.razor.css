@@ -1,12 +1,205 @@
-/* Fixed column of action buttons, above the bottom bar. */
+/* ---------- Action button ("speed dial") ----------
+   One glowing round button; tapping it opens the actions upwards, one after
+   another, on frosted-glass chips. Only transform/opacity are animated, so it
+   stays smooth on any phone. */
+
 .song-actions {
+    --dial-ease: cubic-bezier(0.34, 1.56, 0.64, 1); /* small "spring" overshoot */
+    --dial-accent: var(--mud-palette-primary);
+    --dial-accent-2: #2fd3a5;
+
     position: fixed;
-    right: 16px;
-    bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom) + 16px);
-    z-index: 10;
+    right: 18px;
+    bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom) + 18px);
+    z-index: 20;
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
+    gap: 14px;
+    pointer-events: none;
+}
+
+/* Darkens and blurs the lyrics while the actions are open; a tap on it closes them. */
+.song-actions-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    background: radial-gradient(circle at 85% 85%, rgba(20, 60, 45, 0.35), rgba(0, 0, 0, 0.45));
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+}
+
+.song-actions-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.song-actions-items {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     gap: 12px;
+}
+
+.song-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    opacity: 0;
+    transform: translateY(24px) scale(0.6);
+    transform-origin: right center;
+    transition:
+        opacity 160ms ease calc((3 - var(--i)) * 25ms),
+        transform 220ms ease calc((3 - var(--i)) * 25ms);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.song-actions.open .song-action {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition:
+        opacity 200ms ease calc(var(--i) * 45ms),
+        transform 380ms var(--dial-ease) calc(var(--i) * 45ms);
+}
+
+/* Frosted-glass label next to each action. */
+.song-action-label {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    color: #10372a;
+    font-family: var(--mud-typography-default-family);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+
+.song-action-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 60%),
+        var(--dial-accent);
+    box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.25),
+        0 0 14px color-mix(in srgb, var(--dial-accent-2) 45%, transparent);
+    color: #fff;
+    transition: transform 120ms ease;
+}
+
+.song-action-icon ::deep .mud-icon-root {
+    font-size: 22px;
+}
+
+.song-action:active .song-action-icon {
+    transform: scale(0.9);
+}
+
+.song-action.is-favorite .song-action-icon {
+    color: #ffd54f;
+}
+
+/* Main button: gradient, soft neon glow and a slowly turning light ring. */
+.song-actions-main {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 50%;
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(135deg, var(--dial-accent), var(--dial-accent-2));
+    box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.3),
+        0 0 22px color-mix(in srgb, var(--dial-accent-2) 55%, transparent);
+    color: #fff;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 160ms ease, box-shadow 250ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.song-actions-main:active {
+    transform: scale(0.92);
+}
+
+.song-actions.open .song-actions-main {
+    box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.35),
+        0 0 34px color-mix(in srgb, var(--dial-accent-2) 80%, transparent);
+}
+
+.song-actions-main-glow {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0 60%, rgba(255, 255, 255, 0.85) 75%, transparent 90%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    animation: song-actions-spin 3.2s linear infinite;
+    pointer-events: none;
+}
+
+::deep .song-actions-main-icon {
+    font-size: 30px;
+    transition: transform 320ms var(--dial-ease);
+}
+
+/* "+" turns into "×" while the actions are open. */
+.song-actions.open ::deep .song-actions-main-icon {
+    transform: rotate(135deg);
+}
+
+/* Small star on the main button when the song is a favorite. */
+.song-actions-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    color: #f4b400;
+}
+
+.song-actions-badge ::deep .mud-icon-root {
+    font-size: 16px;
+}
+
+@keyframes song-actions-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .song-actions-main-glow {
+        animation: none;
+    }
 }
 
 /* Extra space at the end, so the last lines can be scrolled above the buttons. */

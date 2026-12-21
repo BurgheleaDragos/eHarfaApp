@@ -42,6 +42,10 @@
 /* Compact rows (one line per title, like a hymn book index), so 20+ titles
    fit on a phone screen. The size follows the font size from Settings. */
 ::deep .song-item {
+    /* Rows outside the screen are skipped by the browser when drawing, so even
+       the full list of 4000+ titles scrolls smoothly. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto calc(0.9375rem * 1.35 + 8px);
     padding: 4px 16px;
     overflow: hidden;
     font-size: 0.9375rem;
