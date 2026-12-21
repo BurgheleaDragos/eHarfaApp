@@ -24,6 +24,15 @@ public class MauiSystemBarsService : ISystemBarsService
             if (controller is null)
                 return;
 
+            // In full screen the lyrics may also use the area around the camera.
+            if (OperatingSystem.IsAndroidVersionAtLeast(28) && window.Attributes is { } attributes)
+            {
+                attributes.LayoutInDisplayCutoutMode = hidden
+                    ? Android.Views.LayoutInDisplayCutoutMode.ShortEdges
+                    : Android.Views.LayoutInDisplayCutoutMode.Default;
+                window.Attributes = attributes;
+            }
+
             if (hidden)
             {
                 controller.SystemBarsBehavior = WindowInsetsControllerCompat.BehaviorShowTransientBarsBySwipe;

@@ -117,7 +117,8 @@ html, body {
 
 /* Messages appear at the bottom, just above the bottom bar, so they never cover what you are editing. */
 .mud-snackbar-location-bottom-center {
-    bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom, 0px) + 8px) !important;
+    /* Also above the round action button on a song page. */
+    bottom: calc(var(--bottom-nav-height) + var(--safe-area-inset-bottom, 0px) + 92px) !important;
 }
 
 /* Full screen on a song: only the lyrics stay on screen. */
