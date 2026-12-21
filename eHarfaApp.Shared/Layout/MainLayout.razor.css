@@ -114,7 +114,7 @@
     visibility: hidden;
 }
 
-/* Bottom bar with the four main sections. */
+/* Bottom bar with the three main sections (eHarfa, Favorite, Setări). */
 ::deep .bottom-nav {
     position: fixed;
     right: 0;

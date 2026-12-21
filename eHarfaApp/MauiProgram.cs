@@ -19,6 +19,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IFormFactor, FormFactor>();
         builder.Services.AddSingleton<SqliteDatabase>();
         builder.Services.AddSingleton<IPdfExportService, MauiPdfExportService>();
+        builder.Services.AddSingleton<ISystemBarsService, MauiSystemBarsService>();
         builder.Services.AddSingleton<ISongService, SongService>();
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IApiService, ApiService>();

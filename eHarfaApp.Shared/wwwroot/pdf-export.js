@@ -15,56 +15,210 @@ window.eHarfa.hideStartupScreen = (minVisibleMs) => {
     }, wait);
 };
 
-// Song lists render only their first rows; while the user scrolls near the end,
-// .NET is asked to render more (SongBrowser.ShowMoreSongs).
+// Song lists: the first rows are rendered at once, then the rest are added in the
+// background, a few hundred at a time, until the whole list is there. Scrolling is
+// then the phone's own native scrolling (fluid, with momentum), and the fast-scroll
+// handle on the right can jump anywhere in the list.
 window.eHarfa.initListPaging = (listElement, dotNetRef) => {
     if (!listElement || listElement.__eHarfaPaging) return;
 
-    let busy = false;
-    let frame = 0;
+    let generation = 0;
+    let timer = 0;
+    let disposed = false;
 
-    const check = () => {
-        frame = 0;
-        // A hidden list (e.g. "Toate cântările" while "Categorii" is shown) has no height.
-        if (busy || listElement.clientHeight === 0) return;
+    const fillStep = (myGeneration) => {
+        timer = 0;
+        if (disposed || myGeneration !== generation) return;
 
-        const remaining = listElement.scrollHeight - listElement.scrollTop - listElement.clientHeight;
-        if (remaining > listElement.clientHeight * 1.5) return;
+        // A hidden list (e.g. "Toate cântările" while "Categorii" is shown): try again later.
+        if (listElement.clientHeight === 0) {
+            timer = setTimeout(() => fillStep(myGeneration), 400);
+            return;
+        }
 
-        busy = true;
         dotNetRef.invokeMethodAsync("ShowMoreSongs")
             .then((hasMore) => {
-                busy = false;
-                // The screen may still not be full: check again after the new rows are drawn.
-                if (hasMore) setTimeout(scheduleCheck, 50);
+                if (hasMore && !disposed && myGeneration === generation) {
+                    // A short pause between steps keeps every frame free for scrolling.
+                    timer = setTimeout(() => fillStep(myGeneration), 40);
+                }
             })
-            .catch(() => { busy = false; });
+            .catch(() => { });
     };
 
-    const scheduleCheck = () => {
-        if (!frame) frame = requestAnimationFrame(check);
+    const restartFill = () => {
+        generation++;
+        if (timer) clearTimeout(timer);
+        const myGeneration = generation;
+        timer = setTimeout(() => fillStep(myGeneration), 60);
     };
 
-    listElement.addEventListener("scroll", scheduleCheck, { passive: true });
+    const fastScroll = window.eHarfa.createFastScroll(listElement);
+
     listElement.__eHarfaPaging = {
-        check: scheduleCheck,
+        restart: restartFill,
         dispose: () => {
-            listElement.removeEventListener("scroll", scheduleCheck);
-            if (frame) cancelAnimationFrame(frame);
+            disposed = true;
+            if (timer) clearTimeout(timer);
+            fastScroll.dispose();
         }
     };
+
+    restartFill();
 };
 
-// New results: back to the top of the list, then fill the screen if needed.
+// New results: back to the top of the list, then render the rest in the background.
 window.eHarfa.resetListPaging = (listElement) => {
     if (!listElement) return;
     listElement.scrollTop = 0;
-    listElement.__eHarfaPaging?.check();
+    listElement.__eHarfaPaging?.restart();
 };
 
 window.eHarfa.disposeListPaging = (listElement) => {
     listElement?.__eHarfaPaging?.dispose();
     if (listElement) delete listElement.__eHarfaPaging;
+};
+
+// Fast-scroll handle (like the phone's contacts): a large handle on the right edge
+// that can be dragged; while dragging, a bubble shows the first letter of the titles.
+window.eHarfa.createFastScroll = (listElement) => {
+    const host = listElement.parentElement;
+    if (!host) return { dispose: () => { } };
+
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
+    listElement.classList.add("eharfa-no-native-scrollbar");
+
+    const track = document.createElement("div");
+    track.className = "eharfa-fastscroll";
+    track.innerHTML = '<div class="eharfa-fastscroll-thumb"><span class="eharfa-fastscroll-bubble"></span></div>';
+    host.appendChild(track);
+
+    const thumb = track.firstElementChild;
+    const bubble = thumb.firstElementChild;
+    const thumbHeight = 52;
+
+    let frame = 0;
+    let hideTimer = 0;
+    let dragging = false;
+    let lastLetter = "";
+
+    const maxScroll = () => Math.max(0, listElement.scrollHeight - listElement.clientHeight);
+
+    const layout = () => {
+        frame = 0;
+        const height = listElement.clientHeight;
+        const scrollable = height > 0 && maxScroll() > height; // only for lists longer than ~2 screens
+
+        track.classList.toggle("available", scrollable);
+        if (!scrollable) return;
+
+        track.style.top = `${listElement.offsetTop}px`;
+        track.style.height = `${height}px`;
+
+        const ratio = listElement.scrollTop / maxScroll();
+        thumb.style.transform = `translateY(${ratio * (height - thumbHeight)}px)`;
+
+        if (dragging) updateBubble();
+    };
+
+    const scheduleLayout = () => {
+        if (!frame) frame = requestAnimationFrame(layout);
+    };
+
+    const updateBubble = () => {
+        const rect = listElement.getBoundingClientRect();
+        const row = document.elementFromPoint(rect.left + 24, rect.top + 14)?.closest(".song-item");
+        const letter = (row?.textContent || "").trim().charAt(0).toLocaleUpperCase("ro-RO");
+        if (letter && letter !== lastLetter) {
+            lastLetter = letter;
+            bubble.textContent = letter;
+        }
+    };
+
+    const show = () => {
+        track.classList.add("visible");
+        if (hideTimer) clearTimeout(hideTimer);
+        if (!dragging) hideTimer = setTimeout(() => track.classList.remove("visible"), 1300);
+    };
+
+    const onScroll = () => {
+        show();
+        scheduleLayout();
+    };
+
+    const scrollToPointer = (clientY) => {
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientY - rect.top - thumbHeight / 2) / (rect.height - thumbHeight)));
+        listElement.scrollTop = ratio * maxScroll();
+    };
+
+    const onPointerDown = (event) => {
+        if (!track.classList.contains("available")) return;
+        event.preventDefault();
+        dragging = true;
+        lastLetter = "";
+        track.classList.add("visible", "dragging");
+        track.setPointerCapture?.(event.pointerId);
+        scrollToPointer(event.clientY);
+        updateBubble();
+        if (navigator.vibrate) navigator.vibrate(5);
+    };
+
+    const onPointerMove = (event) => {
+        if (!dragging) return;
+        event.preventDefault();
+        scrollToPointer(event.clientY);
+    };
+
+    const onPointerUp = (event) => {
+        if (!dragging) return;
+        dragging = false;
+        track.classList.remove("dragging");
+        track.releasePointerCapture?.(event.pointerId);
+        show();
+    };
+
+    listElement.addEventListener("scroll", onScroll, { passive: true });
+    track.addEventListener("pointerdown", onPointerDown);
+    track.addEventListener("pointermove", onPointerMove);
+    track.addEventListener("pointerup", onPointerUp);
+    track.addEventListener("pointercancel", onPointerUp);
+
+    // New rows, a new size of the screen (rotation, keyboard): place the handle again.
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleLayout) : null;
+    resizeObserver?.observe(listElement);
+    const mutationObserver = new MutationObserver(scheduleLayout);
+    mutationObserver.observe(listElement, { childList: true });
+
+    scheduleLayout();
+
+    return {
+        dispose: () => {
+            if (frame) cancelAnimationFrame(frame);
+            if (hideTimer) clearTimeout(hideTimer);
+            listElement.removeEventListener("scroll", onScroll);
+            resizeObserver?.disconnect();
+            mutationObserver.disconnect();
+            track.remove();
+        }
+    };
+};
+
+// Full screen on a song: the header and the bottom bar are hidden by CSS
+// (html.eharfa-fullscreen). In a browser the page also asks for real full screen.
+window.eHarfa.setFullScreen = (fullScreen) => {
+    const root = document.documentElement;
+    root.classList.toggle("eharfa-fullscreen", !!fullScreen);
+
+    try {
+        if (fullScreen && root.requestFullscreen && !document.fullscreenElement) {
+            root.requestFullscreen().catch(() => { });
+        } else if (!fullScreen && document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => { });
+        }
+    } catch {
+        // Not supported (e.g. inside the phone app, where the system bars are hidden natively).
+    }
 };
 
 window.eHarfa.navigateBack = (fallbackUrl) => {

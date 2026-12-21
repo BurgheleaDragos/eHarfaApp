@@ -9,10 +9,10 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
 {
     private const int SearchDebounceMilliseconds = 200;
 
-    // Rows rendered at first (a few screens) and added each time the user
-    // scrolls near the end of the list.
+    // Rows rendered at first (a few screens); the rest are added in the background,
+    // RowsPerPage at a time, until the whole list is rendered (see pdf-export.js).
     private const int InitialRowCount = 80;
-    private const int RowsPerPage = 200;
+    private const int RowsPerPage = 500;
 
     [Inject]
     public IJSRuntime JS { get; set; } = null!;
@@ -207,8 +207,8 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
     }
 
     /// <summary>
-    /// Called from JavaScript when the user scrolls near the end of the list:
-    /// renders the next rows. Returns true while there are more rows.
+    /// Called from JavaScript in the background: renders the next rows.
+    /// Returns true while there are more rows.
     /// </summary>
     [JSInvokable]
     public async Task<bool> ShowMoreSongs()

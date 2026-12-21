@@ -15,29 +15,59 @@
             Typo="Typo.body1">
             @FormattedContent
         </MudText>
-        @* Actions at the bottom right: favorite (star), share the lyrics as text, PDF. *@
-        <div class="song-actions">
-            <MudFab
-                StartIcon="@(_isFavorite ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)"
-                Color="Color.Primary"
-                Size="Size.Medium"
-                aria-label="@(_isFavorite ? "Scoate de la favorite" : "Adaugă la favorite")"
-                title="@(_isFavorite ? "Scoate de la favorite" : "Adaugă la favorite")"
-                OnClick="ToggleFavoriteAsync" />
-            <MudFab
-                StartIcon="@Icons.Material.Outlined.Share"
-                Color="Color.Primary"
-                Size="Size.Medium"
-                aria-label="Trimite versurile"
-                title="Trimite versurile"
-                OnClick="ShareSongTextAsync" />
-            <MudFab
-                StartIcon="@Icons.Material.Outlined.PictureAsPdf"
-                Color="Color.Primary"
-                Size="Size.Medium"
-                aria-label="Descarcă PDF"
-                title="Descarcă PDF"
-                OnClick="ExportPDF" />
+        @* One action button at the bottom right. Tapping it opens the actions
+           (favorite, share, PDF, full screen) with an animated "speed dial". *@
+        <div class="song-actions-backdrop @(_actionsOpen ? "open" : "")"
+             @onclick="CloseActions"></div>
+        <div class="song-actions @(_actionsOpen ? "open" : "")">
+            <div class="song-actions-items" aria-hidden="@(_actionsOpen ? "false" : "true")">
+                <button type="button" class="song-action" style="--i:3"
+                        tabindex="@(_actionsOpen ? 0 : -1)"
+                        @onclick="() => RunActionAsync(ToggleFullScreenAsync)">
+                    <span class="song-action-label">@(_isFullScreen ? "Ieși din ecran complet" : "Ecran complet")</span>
+                    <span class="song-action-icon">
+                        <MudIcon Icon="@(_isFullScreen ? Icons.Material.Rounded.FullscreenExit : Icons.Material.Rounded.Fullscreen)" />
+                    </span>
+                </button>
+                <button type="button" class="song-action" style="--i:2"
+                        tabindex="@(_actionsOpen ? 0 : -1)"
+                        @onclick="() => RunActionAsync(ExportPdfAsync)">
+                    <span class="song-action-label">Descarcă PDF</span>
+                    <span class="song-action-icon">
+                        <MudIcon Icon="@Icons.Material.Rounded.PictureAsPdf" />
+                    </span>
+                </button>
+                <button type="button" class="song-action" style="--i:1"
+                        tabindex="@(_actionsOpen ? 0 : -1)"
+                        @onclick="() => RunActionAsync(ShareSongTextAsync)">
+                    <span class="song-action-label">Trimite versurile</span>
+                    <span class="song-action-icon">
+                        <MudIcon Icon="@Icons.Material.Rounded.Share" />
+                    </span>
+                </button>
+                <button type="button" class="song-action @(_isFavorite ? "is-favorite" : "")" style="--i:0"
+                        tabindex="@(_actionsOpen ? 0 : -1)"
+                        @onclick="() => RunActionAsync(ToggleFavoriteAsync)">
+                    <span class="song-action-label">@(_isFavorite ? "Scoate de la favorite" : "Adaugă la favorite")</span>
+                    <span class="song-action-icon">
+                        <MudIcon Icon="@(_isFavorite ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)" />
+                    </span>
+                </button>
+            </div>
+            <button type="button"
+                    class="song-actions-main"
+                    aria-label="@(_actionsOpen ? "Închide acțiunile" : "Acțiuni pentru cântare")"
+                    aria-expanded="@(_actionsOpen ? "true" : "false")"
+                    @onclick="ToggleActions">
+                <span class="song-actions-main-glow"></span>
+                <MudIcon Icon="@Icons.Material.Rounded.Add" Class="song-actions-main-icon" />
+                @if (_isFavorite)
+                {
+                    <span class="song-actions-badge" aria-hidden="true">
+                        <MudIcon Icon="@Icons.Material.Rounded.Star" />
+                    </span>
+                }
+            </button>
         </div>
     </MudStack>
 </section>

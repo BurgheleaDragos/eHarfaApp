@@ -8,9 +8,10 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
 
     const minFontSize = 0.7;
     const maxFontSize = 2.5;
-    // Swipe from left to right on the lyrics goes back to the list.
-    const swipeBackMinDistance = 80;
-    const swipeBackMaxDuration = 800;
+    // Swipe from left to right on the lyrics goes back to the list. The lyrics follow
+    // the finger and an arrow grows on the left edge, so the gesture is visible.
+    const swipeBackMinDistance = 90;
+    const swipeLockDistance = 10;
     const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     let pinchStartDistance = 0;
     let pinchStartFontSize = 1;
@@ -18,6 +19,46 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
     let animationFrame = 0;
     let pendingFontSize = 1;
     let longPressStart = null;
+    // null = not decided yet, true = horizontal swipe back, false = normal scrolling.
+    let swiping = null;
+    let swipeArmed = false;
+
+    const indicator = document.createElement("div");
+    indicator.className = "eharfa-swipe-back";
+    indicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 4.6 8 12l7.4 7.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(indicator);
+
+    const showSwipe = (deltaX) => {
+        const distance = Math.max(0, deltaX);
+        const progress = Math.min(1, distance / swipeBackMinDistance);
+        const armed = progress >= 1;
+
+        el.style.transition = "none";
+        el.style.transform = `translateX(${Math.min(distance, 160) * 0.35}px)`;
+        el.style.opacity = `${1 - progress * 0.25}`;
+
+        indicator.style.transition = "none";
+        indicator.style.opacity = `${progress}`;
+        indicator.style.transform = `translate(${-56 + progress * 76}px, -50%) scale(${0.6 + progress * 0.4})`;
+
+        if (armed !== swipeArmed) {
+            swipeArmed = armed;
+            indicator.classList.toggle("armed", armed);
+            if (armed && navigator.vibrate) navigator.vibrate(8);
+        }
+    };
+
+    const resetSwipe = (animate = true) => {
+        const transition = animate ? "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease" : "none";
+        el.style.transition = transition;
+        el.style.transform = "";
+        el.style.opacity = "";
+        indicator.style.transition = transition;
+        indicator.style.opacity = "0";
+        indicator.style.transform = "translate(-56px, -50%) scale(0.6)";
+        indicator.classList.remove("armed");
+        swipeArmed = false;
+    };
 
     const getDistance = (firstTouch, secondTouch) => Math.hypot(
         secondTouch.clientX - firstTouch.clientX,
@@ -51,6 +92,8 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
             pinchStartFontSize = parseFloat(getComputedStyle(el).fontSize) / rootFontSize;
             lastReportedFontSize = pinchStartFontSize;
             pendingFontSize = pinchStartFontSize;
+            if (swiping) resetSwipe();
+            swiping = null;
             longPressStart = null;
             return;
         }
@@ -58,6 +101,7 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
         if (event.touches.length === 1) {
             const touch = event.touches[0];
             longPressStart = { time: Date.now(), x: touch.clientX, y: touch.clientY, moved: false };
+            swiping = null;
         }
     };
 
@@ -71,8 +115,20 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
 
         if (longPressStart && event.touches.length === 1) {
             const touch = event.touches[0];
-            if (Math.hypot(touch.clientX - longPressStart.x, touch.clientY - longPressStart.y) > 12) {
+            const deltaX = touch.clientX - longPressStart.x;
+            const deltaY = touch.clientY - longPressStart.y;
+
+            if (Math.hypot(deltaX, deltaY) > 12) {
                 longPressStart.moved = true;
+            }
+
+            if (swiping === null && Math.hypot(deltaX, deltaY) > swipeLockDistance) {
+                swiping = deltaX > 0 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3;
+            }
+
+            if (swiping) {
+                event.preventDefault();
+                showSwipe(deltaX);
             }
         }
     };
@@ -86,24 +142,29 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
             return;
         }
 
-        if (longPressStart && event.changedTouches && event.changedTouches.length > 0) {
-            const touch = event.changedTouches[0];
-            const deltaX = touch.clientX - longPressStart.x;
-            const deltaY = touch.clientY - longPressStart.y;
-            const isHorizontalSwipe = deltaX > swipeBackMinDistance
-                && Math.abs(deltaY) < deltaX * 0.5
-                && Date.now() - longPressStart.time < swipeBackMaxDuration;
+        if (swiping && longPressStart) {
+            const armed = swipeArmed;
+            swiping = null;
+            longPressStart = null;
 
-            if (isHorizontalSwipe) {
-                longPressStart = null;
-                window.eHarfa.navigateBack('/');
-                return;
+            if (armed) {
+                // Slide the lyrics out to the right, then go back.
+                el.style.transition = "transform 180ms ease-in, opacity 180ms ease-in";
+                el.style.transform = "translateX(45%)";
+                el.style.opacity = "0";
+                indicator.style.transition = "opacity 180ms ease";
+                indicator.style.opacity = "0";
+                setTimeout(() => window.eHarfa.navigateBack('/'), 150);
+            } else {
+                resetSwipe();
             }
+            return;
         }
 
         if (longPressStart && !longPressStart.moved && Date.now() - longPressStart.time >= 550) {
             event.preventDefault();
             const copied = await window.eHarfa.copyToClipboard(textToCopy);
+            if (copied && navigator.vibrate) navigator.vibrate(30);
             dotNetRef.invokeMethodAsync('OnSongCopied', copied);
         }
 
@@ -112,11 +173,58 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
 
     const onTouchCancel = () => {
         if (pinchStartDistance > 0) reportFontSize(pendingFontSize, true);
+        if (swiping) resetSwipe();
         pinchStartDistance = 0;
         longPressStart = null;
+        swiping = null;
     };
 
     const onContextMenu = (event) => event.preventDefault();
+
+    // One tap on the song hides the header, the bottom bar and the action button,
+    // so only the lyrics stay on screen; another tap brings them back.
+    // Scrolling, pinching, swiping, a long press or a tap that only stops a
+    // scroll do not count as a tap.
+    const tapArea = el.closest(".mud-main-content") || el;
+    const tapMaxDuration = 350;
+    const tapMaxMove = 10;
+    let tapStart = null;
+    let lastScrollTime = 0;
+
+    const onAreaScroll = () => { lastScrollTime = Date.now(); };
+
+    const onAreaTouchStart = (event) => {
+        const touch = event.touches[0];
+        const ignored = event.touches.length !== 1
+            || Date.now() - lastScrollTime < 150
+            || event.target.closest?.("button, a, input, .song-actions, .song-actions-backdrop");
+
+        tapStart = ignored ? null : { time: Date.now(), x: touch.clientX, y: touch.clientY };
+    };
+
+    const onAreaTouchMove = (event) => {
+        if (!tapStart) return;
+        const touch = event.touches[0];
+        if (event.touches.length !== 1
+            || Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) > tapMaxMove) {
+            tapStart = null;
+        }
+    };
+
+    const onAreaTouchEnd = (event) => {
+        if (!tapStart) return;
+        const isTap = event.touches.length === 0 && Date.now() - tapStart.time <= tapMaxDuration;
+        tapStart = null;
+        if (isTap) document.documentElement.classList.toggle("eharfa-immersive");
+    };
+
+    const onAreaTouchCancel = () => { tapStart = null; };
+
+    tapArea.addEventListener('scroll', onAreaScroll, { passive: true });
+    tapArea.addEventListener('touchstart', onAreaTouchStart, { passive: true });
+    tapArea.addEventListener('touchmove', onAreaTouchMove, { passive: true });
+    tapArea.addEventListener('touchend', onAreaTouchEnd, { passive: true });
+    tapArea.addEventListener('touchcancel', onAreaTouchCancel, { passive: true });
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -126,6 +234,14 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
 
     el.__eHarfaSongGestureCleanup = () => {
         if (animationFrame) cancelAnimationFrame(animationFrame);
+        indicator.remove();
+        tapArea.removeEventListener('scroll', onAreaScroll);
+        tapArea.removeEventListener('touchstart', onAreaTouchStart);
+        tapArea.removeEventListener('touchmove', onAreaTouchMove);
+        tapArea.removeEventListener('touchend', onAreaTouchEnd);
+        tapArea.removeEventListener('touchcancel', onAreaTouchCancel);
+        // Leaving the song: the header and the bottom bar come back.
+        document.documentElement.classList.remove("eharfa-immersive");
         el.removeEventListener('touchstart', onTouchStart);
         el.removeEventListener('touchmove', onTouchMove);
         el.removeEventListener('touchend', onTouchEnd);

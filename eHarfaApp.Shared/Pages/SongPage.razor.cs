@@ -24,11 +24,17 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
+    // Registered only by the phone app (hides the Android status and navigation bars).
+    [Inject]
+    private IServiceProvider Services { get; set; } = null!;
+
     [Parameter]
     public string Id { get; set; } = string.Empty;
 
     private Song? Song { get; set; }
     private bool _isFavorite;
+    private bool _actionsOpen;
+    private bool _isFullScreen;
     private double _fontSize = 1.0;
     private string ContentStyle => $"font-size:{_fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture)}rem;";
     private DotNetObjectReference<SongPage>? _dotNetRef;
@@ -72,9 +78,9 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     [JSInvokable]
     public void OnSongCopied(bool copied)
     {
-        Snackbar.Add(
-            copied ? "Cântarea a fost copiată în clipboard." : "Copierea nu este disponibilă pe acest dispozitiv.",
-            copied ? Severity.Success : Severity.Error);
+        // A successful copy is confirmed by a short vibration (zoom.js); only a failure is shown.
+        if (!copied)
+            Snackbar.Add("Copierea nu este disponibilă pe acest dispozitiv.", Severity.Error);
     }
 
     private async Task<Song?> GetSongByIdAsync(string id)
@@ -97,12 +103,9 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         if (Song == null)
             return;
 
-        // The star and the message change at once; the save runs in the background.
+        // The star changes at once (no message); the save runs in the background.
         var isFavorite = !_isFavorite;
         _isFavorite = isFavorite;
-        Snackbar.Add(
-            isFavorite ? "Cântarea a fost adăugată la favorite." : "Cântarea a fost scoasă de la favorite.",
-            Severity.Success);
 
         try
         {
@@ -127,15 +130,67 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         try
         {
             var text = $"{GetSongTextForClipboard()}\n\n— trimis din aplicația eHarfa";
-            var result = await PdfExportService.ShareSongTextAsync(Song.Title, text);
-            if (result == ShareResult.Copied)
-                Snackbar.Add("Versurile au fost copiate. Le poți lipi în orice aplicație.", Severity.Info);
+            await PdfExportService.ShareSongTextAsync(Song.Title, text);
         }
         catch (Exception ex)
         {
             Snackbar.Add($"Distribuirea a eșuat: {ex.Message}", Severity.Error);
         }
     }
+
+    private void ToggleActions()
+    {
+        _actionsOpen = !_actionsOpen;
+    }
+
+    private void CloseActions()
+    {
+        _actionsOpen = false;
+    }
+
+    /// <summary>Closes the actions menu at once, then runs the chosen action.</summary>
+    private async Task RunActionAsync(Func<Task> action)
+    {
+        _actionsOpen = false;
+        StateHasChanged();
+        await action();
+    }
+
+    private Task ToggleFullScreenAsync() => SetFullScreenAsync(!_isFullScreen);
+
+    /// <summary>
+    /// Full screen: hides the header, the bottom bar and (on the phone) the system bars,
+    /// so only the lyrics are shown. Useful especially in landscape.
+    /// </summary>
+    private async Task SetFullScreenAsync(bool fullScreen)
+    {
+        _isFullScreen = fullScreen;
+
+        try
+        {
+            if (Services.GetService(typeof(ISystemBarsService)) is ISystemBarsService systemBars)
+                await systemBars.SetHiddenAsync(fullScreen);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("eHarfa.setFullScreen", fullScreen);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is closing.
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private Task ExportPdfAsync() => ExportPDF(new MouseEventArgs());
 
     private async Task ExportPDF(MouseEventArgs arg)
     {
@@ -148,7 +203,6 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         try
         {
             await PdfExportService.ExportSongAsync(Song);
-            Snackbar.Add("PDF-ul a fost generat.", Severity.Success);
         }
         catch (Exception ex)
         {
@@ -158,6 +212,10 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        // Leaving the song always brings back the header, the bottom bar and the system bars.
+        if (_isFullScreen)
+            await SetFullScreenAsync(false);
+
         try
         {
             await JS.InvokeVoidAsync("eHarfa.disposeSongGestures", "song-content");
