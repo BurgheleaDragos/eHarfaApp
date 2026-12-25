@@ -37,6 +37,10 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
     [Parameter]
     public bool FavoritesOnly { get; set; }
 
+    /// <summary>When set, only the songs of this favorite list are listed (a list made by the user).</summary>
+    [Parameter]
+    public int? FavoriteListId { get; set; }
+
     private bool _showAdvancedSearch;
     private bool _isLoaded;
     private string _search = string.Empty;
@@ -68,7 +72,9 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
     }
 
     /// <summary>Identifies this list, to remember its last search.</summary>
-    private string ListKey => FavoritesOnly ? "favorites" : CategoryId ?? "all";
+    private string ListKey => FavoriteListId is { } listId
+        ? $"favorites/{listId}"
+        : FavoritesOnly ? "favorites" : CategoryId ?? "all";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -116,7 +122,7 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
 
         try
         {
-            var songs = await SongService.GetSongSummariesFromDatabaseAsync(CategoryId, Search, SearchOptions, FavoritesOnly).ConfigureAwait(false);
+            var songs = await SongService.GetSongSummariesFromDatabaseAsync(CategoryId, Search, SearchOptions, FavoritesOnly, FavoriteListId).ConfigureAwait(false);
 
             // The list is changed only on the UI thread, never while it is being rendered.
             await InvokeAsync(() =>

@@ -47,8 +47,8 @@
                 </button>
                 <button type="button" class="song-action @(_isFavorite ? "is-favorite" : "")" style="--i:0"
                         tabindex="@(_actionsOpen ? 0 : -1)"
-                        @onclick="() => RunActionAsync(ToggleFavoriteAsync)">
-                    <span class="song-action-label">@(_isFavorite ? "Scoate de la favorite" : "Adaugă la favorite")</span>
+                        @onclick="() => RunActionAsync(OpenListsSheetAsync)">
+                    <span class="song-action-label">@(_isFavorite ? "În favorite…" : "Adaugă în favorite")</span>
                     <span class="song-action-icon">
                         <MudIcon Icon="@(_isFavorite ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)" />
                     </span>
@@ -70,4 +70,62 @@
             </button>
         </div>
     </MudStack>
+
+    @* "Adaugă în favorite": the user's own lists, a tap adds the song to a list or
+       takes it out; a new list can be made right here. *@
+    <div class="lists-sheet-backdrop @(_listsSheetOpen ? "open" : "")" @onclick="CloseListsSheet"></div>
+    <div class="lists-sheet @(_listsSheetOpen ? "open" : "")"
+         role="dialog"
+         aria-label="Adaugă în favorite"
+         aria-hidden="@(_listsSheetOpen ? "false" : "true")">
+        <div class="lists-sheet-handle"></div>
+        <div class="lists-sheet-title mud-typography">Adaugă în favorite</div>
+        <div class="lists-sheet-subtitle mud-typography">
+            @(_favoriteLists.Count == 0
+                ? "Nu ai încă nicio listă. Creează prima listă, de exemplu „Slujire Suceava”."
+                : "Alege lista (poți alege mai multe).")
+        </div>
+
+        <div class="lists-sheet-items">
+            @foreach (var list in _favoriteLists)
+            {
+                var current = list;
+                var isInList = _songListIds.Contains(current.Id);
+                <button type="button"
+                        class="lists-sheet-item @(isInList ? "checked" : "")"
+                        tabindex="@(_listsSheetOpen ? 0 : -1)"
+                        @key="current.Id"
+                        @onclick="() => ToggleSongInListAsync(current.Id)">
+                    <span class="lists-sheet-check">
+                        <MudIcon Icon="@(isInList ? Icons.Material.Rounded.CheckCircle : Icons.Material.Rounded.RadioButtonUnchecked)" />
+                    </span>
+                    <span class="lists-sheet-name">@current.Name</span>
+                    <span class="lists-sheet-count">@current.SongCount</span>
+                </button>
+            }
+        </div>
+
+        @if (_sheetCreating || _favoriteLists.Count == 0)
+        {
+            <div class="lists-sheet-new-form">
+                <input class="lists-sheet-input mud-typography"
+                       placeholder="Numele listei noi"
+                       maxlength="60"
+                       tabindex="@(_listsSheetOpen ? 0 : -1)"
+                       @bind="_newListName"
+                       @bind:event="oninput"
+                       @onkeydown="OnNewListKeyDown" />
+                <button type="button" class="lists-sheet-create" @onclick="CreateListWithSongAsync">Creează</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="lists-sheet-new" tabindex="@(_listsSheetOpen ? 0 : -1)" @onclick="() => _sheetCreating = true">
+                <MudIcon Icon="@Icons.Material.Rounded.Add" />
+                <span>Listă nouă</span>
+            </button>
+        }
+
+        <button type="button" class="lists-sheet-done" tabindex="@(_listsSheetOpen ? 0 : -1)" @onclick="CloseListsSheet">Gata</button>
+    </div>
 </section>

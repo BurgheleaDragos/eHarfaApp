@@ -197,7 +197,7 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
         const touch = event.touches[0];
         const ignored = event.touches.length !== 1
             || Date.now() - lastScrollTime < 150
-            || event.target.closest?.("button, a, input, .song-actions, .song-actions-backdrop");
+            || event.target.closest?.("button, a, input, .song-actions, .song-actions-backdrop, .lists-sheet, .lists-sheet-backdrop");
 
         tapStart = ignored ? null : { time: Date.now(), x: touch.clientX, y: touch.clientY };
     };

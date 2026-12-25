@@ -79,6 +79,35 @@ public class SqliteDatabase(IConfiguration configuration)
                     SongId TEXT PRIMARY KEY,
                     AddedAt TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS FavoriteLists (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Name TEXT NOT NULL,
+                    SortOrder INTEGER NOT NULL DEFAULT 0,
+                    CreatedAt TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS FavoriteListSongs (
+                    ListId INTEGER NOT NULL,
+                    SongId TEXT NOT NULL,
+                    AddedAt TEXT NOT NULL,
+                    PRIMARY KEY (ListId, SongId)
+                );
+
+                -- Favorites from older versions (one single list) move to a list
+                -- named "Favoritele mele", once; the old table is then emptied.
+                INSERT INTO FavoriteLists (Name, SortOrder, CreatedAt)
+                SELECT 'Favoritele mele', 0, datetime('now')
+                WHERE NOT EXISTS (SELECT 1 FROM FavoriteLists)
+                  AND EXISTS (SELECT 1 FROM Favorites);
+
+                INSERT OR IGNORE INTO FavoriteListSongs (ListId, SongId, AddedAt)
+                SELECT (SELECT MIN(Id) FROM FavoriteLists), SongId, AddedAt
+                FROM Favorites
+                WHERE EXISTS (SELECT 1 FROM FavoriteLists);
+
+                DELETE FROM Favorites
+                WHERE EXISTS (SELECT 1 FROM FavoriteLists);
                 """;
 
             await command.ExecuteNonQueryAsync().ConfigureAwait(false);
