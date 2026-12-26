@@ -34,6 +34,11 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     private Song? Song { get; set; }
     private bool _isFavorite;
     private bool _actionsOpen;
+    private bool _listsSheetOpen;
+    private bool _sheetCreating;
+    private string _newListName = string.Empty;
+    private List<FavoriteList> _favoriteLists = [];
+    private HashSet<int> _songListIds = [];
     private bool _isFullScreen;
     private double _fontSize = 1.0;
     private string ContentStyle => $"font-size:{_fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture)}rem;";
@@ -98,23 +103,93 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         return null;
     }
 
-    private async Task ToggleFavoriteAsync()
+    /// <summary>Opens the "Adaugă în favorite" sheet with the user's lists.</summary>
+    private async Task OpenListsSheetAsync()
     {
         if (Song == null)
             return;
 
-        // The star changes at once (no message); the save runs in the background.
-        var isFavorite = !_isFavorite;
-        _isFavorite = isFavorite;
-
         try
         {
-            await SongService.SetFavoriteAsync(Song.Id, isFavorite);
+            _favoriteLists = await SongService.GetFavoriteListsAsync();
+            _songListIds = await SongService.GetFavoriteListIdsForSongAsync(Song.Id);
         }
         catch (Exception ex)
         {
-            _isFavorite = !isFavorite;
+            Console.WriteLine(ex.Message);
+        }
+
+        _sheetCreating = false;
+        _newListName = string.Empty;
+        _listsSheetOpen = true;
+    }
+
+    private void CloseListsSheet()
+    {
+        _listsSheetOpen = false;
+        _sheetCreating = false;
+    }
+
+    /// <summary>Adds the song to the list or takes it out; the tick changes at once.</summary>
+    private async Task ToggleSongInListAsync(int listId)
+    {
+        if (Song == null)
+            return;
+
+        var inList = !_songListIds.Contains(listId);
+        SetLocalMembership(listId, inList);
+
+        try
+        {
+            await SongService.SetSongInFavoriteListAsync(listId, Song.Id, inList);
+        }
+        catch (Exception ex)
+        {
+            SetLocalMembership(listId, !inList);
             Snackbar.Add($"Favoritele nu au putut fi salvate: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void SetLocalMembership(int listId, bool inList)
+    {
+        if (inList)
+            _songListIds.Add(listId);
+        else
+            _songListIds.Remove(listId);
+
+        var list = _favoriteLists.FirstOrDefault(l => l.Id == listId);
+        if (list != null)
+            list.SongCount = Math.Max(0, list.SongCount + (inList ? 1 : -1));
+
+        _isFavorite = _songListIds.Count > 0;
+    }
+
+    private async Task OnNewListKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+            await CreateListWithSongAsync();
+    }
+
+    /// <summary>Makes a new list and puts this song in it.</summary>
+    private async Task CreateListWithSongAsync()
+    {
+        if (Song == null || string.IsNullOrWhiteSpace(_newListName))
+            return;
+
+        try
+        {
+            var list = await SongService.CreateFavoriteListAsync(_newListName);
+            await SongService.SetSongInFavoriteListAsync(list.Id, Song.Id, true);
+            list.SongCount = 1;
+            _favoriteLists.Add(list);
+            _songListIds.Add(list.Id);
+            _isFavorite = true;
+            _newListName = string.Empty;
+            _sheetCreating = false;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lista nu a putut fi creată: {ex.Message}", Severity.Error);
         }
     }
 
@@ -212,10 +287,8 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        // Leaving the song always brings back the header, the bottom bar and the system bars.
-        if (_isFullScreen)
-            await SetFullScreenAsync(false);
-
+        // First the gestures: the next song may open while the system bars are coming back,
+        // and its own gestures must not be the ones removed here.
         try
         {
             await JS.InvokeVoidAsync("eHarfa.disposeSongGestures", "song-content");
@@ -224,6 +297,14 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         {
             // The WebView has already been disposed.
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        // Leaving the song always brings back the header, the bottom bar and the system bars.
+        if (_isFullScreen)
+            await SetFullScreenAsync(false);
 
         _dotNetRef?.Dispose();
     }

@@ -1,5 +1,10 @@
 window.eHarfa = window.eHarfa || {};
 
+// The clean-up of each song page, by class name. Kept here and not on the element:
+// when the page closes, the element is often already gone from the document, but the
+// tap handlers sit on the main content area, which stays.
+window.eHarfa.songGestureCleanups = window.eHarfa.songGestureCleanups || {};
+
 window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
     const el = document.querySelector(`.${className}`);
     if (!el) return;
@@ -197,7 +202,7 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
         const touch = event.touches[0];
         const ignored = event.touches.length !== 1
             || Date.now() - lastScrollTime < 150
-            || event.target.closest?.("button, a, input, .song-actions, .song-actions-backdrop");
+            || event.target.closest?.("button, a, input, .song-actions, .song-actions-backdrop, .lists-sheet, .lists-sheet-backdrop");
 
         tapStart = ignored ? null : { time: Date.now(), x: touch.clientX, y: touch.clientY };
     };
@@ -232,7 +237,7 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
     el.addEventListener('touchcancel', onTouchCancel, { passive: true });
     el.addEventListener('contextmenu', onContextMenu);
 
-    el.__eHarfaSongGestureCleanup = () => {
+    window.eHarfa.songGestureCleanups[className] = () => {
         if (animationFrame) cancelAnimationFrame(animationFrame);
         indicator.remove();
         tapArea.removeEventListener('scroll', onAreaScroll);
@@ -247,11 +252,10 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
         el.removeEventListener('touchend', onTouchEnd);
         el.removeEventListener('touchcancel', onTouchCancel);
         el.removeEventListener('contextmenu', onContextMenu);
-        delete el.__eHarfaSongGestureCleanup;
+        delete window.eHarfa.songGestureCleanups[className];
     };
 };
 
 window.eHarfa.disposeSongGestures = (className) => {
-    const el = document.querySelector(`.${className}`);
-    el?.__eHarfaSongGestureCleanup?.();
+    window.eHarfa.songGestureCleanups[className]?.();
 };

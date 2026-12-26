@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using eHarfaApp.Shared.DAL;
 using eHarfaApp.Shared.Helper;
 using MudBlazor;
@@ -9,7 +8,18 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
 {
     private readonly SemaphoreSlim _indexLock = new(1, 1);
     private readonly SemaphoreSlim _favoriteWriteLock = new(1, 1);
-    private readonly ConcurrentDictionary<string, byte> _favorites = new(StringComparer.Ordinal);
+
+    // The user's favorite lists, kept in memory (read once with the index), so the
+    // Favorite page and the song page never wait for the database. Guarded by _listsGate.
+    private readonly object _listsGate = new();
+    private readonly Dictionary<int, FavoriteListState> _lists = new();
+
+    private sealed class FavoriteListState(string name, int sortOrder)
+    {
+        public string Name { get; set; } = name;
+        public int SortOrder { get; } = sortOrder;
+        public HashSet<string> SongIds { get; } = new(StringComparer.Ordinal);
+    }
     private volatile SongIndex? _index;
 
     public Task<List<Song>> GetSongsAsync()
@@ -28,10 +38,25 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
         return songs.First(song => song.Id == id);
     }
 
-    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string? categoryId, string? searchTerm, SearchOptions? options = null, bool favoritesOnly = false)
+    public async Task<List<Song>> GetSongSummariesFromDatabaseAsync(string? categoryId, string? searchTerm, SearchOptions? options = null, bool favoritesOnly = false, int? favoriteListId = null)
     {
         var index = await GetIndexAsync().ConfigureAwait(false);
         options ??= new SearchOptions();
+
+        // A fixed copy of the allowed songs, so the filter can run on another thread.
+        HashSet<string>? allowedSongIds = null;
+        if (favoriteListId is { } listId)
+        {
+            lock (_listsGate)
+                allowedSongIds = _lists.TryGetValue(listId, out var list)
+                    ? new HashSet<string>(list.SongIds, StringComparer.Ordinal)
+                    : new HashSet<string>(StringComparer.Ordinal);
+        }
+        else if (favoritesOnly)
+        {
+            lock (_listsGate)
+                allowedSongIds = new HashSet<string>(_lists.Values.SelectMany(list => list.SongIds), StringComparer.Ordinal);
+        }
 
         var search = options.WithDiacritics
             ? TextNormalizer.NormalizeKeepDiacritics(searchTerm)
@@ -47,15 +72,15 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
 
         // Searching the lyrics of thousands of songs is CPU work: keep it off the UI thread.
         return terms.Length == 0
-            ? FilterSongs(index, categoryId, terms, options, favoritesOnly)
-            : await Task.Run(() => FilterSongs(index, categoryId, terms, options, favoritesOnly)).ConfigureAwait(false);
+            ? FilterSongs(index, categoryId, terms, options, allowedSongIds)
+            : await Task.Run(() => FilterSongs(index, categoryId, terms, options, allowedSongIds)).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// The songs of a category (or all), optionally only the favorites, that
-    /// contain every search term. The index is already sorted alphabetically.
+    /// The songs of a category (or all), optionally only the allowed ones (a favorite
+    /// list), that contain every search term. The index is already sorted alphabetically.
     /// </summary>
-    private List<Song> FilterSongs(SongIndex index, string? categoryId, string[] terms, SearchOptions options, bool favoritesOnly)
+    private static List<Song> FilterSongs(SongIndex index, string? categoryId, string[] terms, SearchOptions options, HashSet<string>? allowedSongIds)
     {
         var songs = new List<Song>();
 
@@ -66,7 +91,7 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
             if (categoryId != null && !string.Equals(song.CategoryId, categoryId, StringComparison.Ordinal))
                 continue;
 
-            if (favoritesOnly && !_favorites.ContainsKey(song.Id))
+            if (allowedSongIds != null && !allowedSongIds.Contains(song.Id))
                 continue;
 
             if (terms.Length > 0)
@@ -85,56 +110,195 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
     public async Task<bool> IsFavoriteAsync(string songId)
     {
         await GetIndexAsync().ConfigureAwait(false);
-        return _favorites.ContainsKey(songId);
+        lock (_listsGate)
+            return _lists.Values.Any(list => list.SongIds.Contains(songId));
     }
 
-    public async Task SetFavoriteAsync(string songId, bool isFavorite)
+    public async Task<List<FavoriteList>> GetFavoriteListsAsync()
+    {
+        await GetIndexAsync().ConfigureAwait(false);
+        lock (_listsGate)
+        {
+            return _lists
+                .OrderBy(pair => pair.Value.SortOrder)
+                .ThenBy(pair => pair.Key)
+                .Select(pair => ToFavoriteList(pair.Key, pair.Value))
+                .ToList();
+        }
+    }
+
+    public async Task<FavoriteList?> GetFavoriteListAsync(int listId)
+    {
+        await GetIndexAsync().ConfigureAwait(false);
+        lock (_listsGate)
+            return _lists.TryGetValue(listId, out var list) ? ToFavoriteList(listId, list) : null;
+    }
+
+    private static FavoriteList ToFavoriteList(int id, FavoriteListState list) => new()
+    {
+        Id = id,
+        Name = list.Name,
+        SongCount = list.SongIds.Count
+    };
+
+    private static string CleanListName(string? name)
+    {
+        var cleaned = string.Join(' ', (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (cleaned.Length > 60)
+            cleaned = cleaned[..60].TrimEnd();
+        return cleaned.Length == 0 ? "Listă nouă" : cleaned;
+    }
+
+    public async Task<FavoriteList> CreateFavoriteListAsync(string name)
+    {
+        await GetIndexAsync().ConfigureAwait(false);
+        var cleanedName = CleanListName(name);
+
+        int sortOrder;
+        lock (_listsGate)
+            sortOrder = _lists.Count == 0 ? 0 : _lists.Values.Max(list => list.SortOrder) + 1;
+
+        // The new id comes from the database, so this write is awaited (it is quick).
+        var id = await RunFavoriteWriteAsync(async connection =>
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText =
+                """
+                INSERT INTO FavoriteLists (Name, SortOrder, CreatedAt)
+                VALUES (@Name, @SortOrder, @CreatedAt);
+                SELECT last_insert_rowid();
+                """;
+            command.Parameters.AddWithValue("@Name", cleanedName);
+            command.Parameters.AddWithValue("@SortOrder", sortOrder);
+            command.Parameters.AddWithValue("@CreatedAt", DateTime.UtcNow.ToString("O"));
+            return Convert.ToInt32(await command.ExecuteScalarAsync().ConfigureAwait(false));
+        }).ConfigureAwait(false);
+
+        var state = new FavoriteListState(cleanedName, sortOrder);
+        lock (_listsGate)
+            _lists[id] = state;
+
+        return ToFavoriteList(id, state);
+    }
+
+    public async Task RenameFavoriteListAsync(int listId, string name)
+    {
+        await GetIndexAsync().ConfigureAwait(false);
+        var cleanedName = CleanListName(name);
+
+        lock (_listsGate)
+        {
+            if (!_lists.TryGetValue(listId, out var list))
+                return;
+            list.Name = cleanedName;
+        }
+
+        await RunFavoriteWriteAsync(async connection =>
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE FavoriteLists SET Name = @Name WHERE Id = @Id;";
+            command.Parameters.AddWithValue("@Name", cleanedName);
+            command.Parameters.AddWithValue("@Id", listId);
+            return await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }).ConfigureAwait(false);
+    }
+
+    public async Task DeleteFavoriteListAsync(int listId)
     {
         await GetIndexAsync().ConfigureAwait(false);
 
-        // The change is visible immediately; the database is updated in the background.
-        if (isFavorite)
-            _favorites[songId] = 0;
-        else
-            _favorites.TryRemove(songId, out _);
+        lock (_listsGate)
+            _lists.Remove(listId);
 
-        await Task.Run(() => SaveFavoriteAsync(songId)).ConfigureAwait(false);
+        await RunFavoriteWriteAsync(async connection =>
+        {
+            await using var transaction = connection.BeginTransaction();
+            await using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+                command.CommandText =
+                    """
+                    DELETE FROM FavoriteListSongs WHERE ListId = @Id;
+                    DELETE FROM FavoriteLists WHERE Id = @Id;
+                    """;
+                command.Parameters.AddWithValue("@Id", listId);
+                await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync().ConfigureAwait(false);
+            return 0;
+        }).ConfigureAwait(false);
+    }
+
+    public async Task<HashSet<int>> GetFavoriteListIdsForSongAsync(string songId)
+    {
+        await GetIndexAsync().ConfigureAwait(false);
+        lock (_listsGate)
+        {
+            return _lists
+                .Where(pair => pair.Value.SongIds.Contains(songId))
+                .Select(pair => pair.Key)
+                .ToHashSet();
+        }
+    }
+
+    public async Task SetSongInFavoriteListAsync(int listId, string songId, bool inList)
+    {
+        await GetIndexAsync().ConfigureAwait(false);
+
+        // The change is visible immediately; the database is updated after it.
+        lock (_listsGate)
+        {
+            if (!_lists.TryGetValue(listId, out var list))
+                return;
+
+            if (inList)
+                list.SongIds.Add(songId);
+            else
+                list.SongIds.Remove(songId);
+        }
+
+        await RunFavoriteWriteAsync(async connection =>
+        {
+            // Always the latest state, so quick add/remove taps end up correct.
+            bool shouldBeInList;
+            lock (_listsGate)
+                shouldBeInList = _lists.TryGetValue(listId, out var current) && current.SongIds.Contains(songId);
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = shouldBeInList
+                ? """
+                  INSERT OR IGNORE INTO FavoriteListSongs (ListId, SongId, AddedAt)
+                  VALUES (@ListId, @SongId, @AddedAt);
+                  """
+                : "DELETE FROM FavoriteListSongs WHERE ListId = @ListId AND SongId = @SongId;";
+            command.Parameters.AddWithValue("@ListId", listId);
+            command.Parameters.AddWithValue("@SongId", songId);
+            command.Parameters.AddWithValue("@AddedAt", DateTime.UtcNow.ToString("O"));
+            return await command.ExecuteNonQueryAsync().ConfigureAwait(false);
+        }).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Writes the current favorite state of the song. Writes are serialized and
-    /// always use the latest state, so quick add/remove taps end up correct.
+    /// Runs a favorite-lists write off the UI thread. Writes are serialized, so they
+    /// reach the database in the order they were made.
     /// </summary>
-    private async Task SaveFavoriteAsync(string songId)
+    private Task<T> RunFavoriteWriteAsync<T>(Func<Microsoft.Data.Sqlite.SqliteConnection, Task<T>> write)
     {
-        await _favoriteWriteLock.WaitAsync().ConfigureAwait(false);
-        try
+        return Task.Run(async () =>
         {
-            await using var connection = sqliteDatabase.CreateConnection();
-            await connection.OpenAsync().ConfigureAwait(false);
-
-            await using var command = connection.CreateCommand();
-            if (_favorites.ContainsKey(songId))
+            await _favoriteWriteLock.WaitAsync().ConfigureAwait(false);
+            try
             {
-                command.CommandText =
-                    """
-                    INSERT OR IGNORE INTO Favorites (SongId, AddedAt)
-                    VALUES (@SongId, @AddedAt);
-                    """;
-                command.Parameters.AddWithValue("@AddedAt", DateTime.UtcNow.ToString("O"));
+                await using var connection = sqliteDatabase.CreateConnection();
+                await connection.OpenAsync().ConfigureAwait(false);
+                return await write(connection).ConfigureAwait(false);
             }
-            else
+            finally
             {
-                command.CommandText = "DELETE FROM Favorites WHERE SongId = @SongId;";
+                _favoriteWriteLock.Release();
             }
-
-            command.Parameters.AddWithValue("@SongId", songId);
-            await command.ExecuteNonQueryAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _favoriteWriteLock.Release();
-        }
+        });
     }
 
     public async Task<List<SongCategory>> GetCategoriesFromDatabaseAsync()
@@ -257,14 +421,33 @@ public class SongService(SqliteDatabase sqliteDatabase) : ISongService
             }
         }
 
-        _favorites.Clear();
+        var lists = new Dictionary<int, FavoriteListState>();
         await using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT SongId FROM Favorites;";
+            command.CommandText = "SELECT Id, Name, SortOrder FROM FavoriteLists;";
 
             await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
             while (await reader.ReadAsync().ConfigureAwait(false))
-                _favorites[reader.GetString(0)] = 0;
+                lists[reader.GetInt32(0)] = new FavoriteListState(reader.GetString(1), reader.GetInt32(2));
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT ListId, SongId FROM FavoriteListSongs;";
+
+            await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
+            while (await reader.ReadAsync().ConfigureAwait(false))
+            {
+                if (lists.TryGetValue(reader.GetInt32(0), out var list))
+                    list.SongIds.Add(reader.GetString(1));
+            }
+        }
+
+        lock (_listsGate)
+        {
+            _lists.Clear();
+            foreach (var (id, list) in lists)
+                _lists[id] = list;
         }
 
         // Alphabetical order by the Romanian rules (not possible with SQLite's own collation).

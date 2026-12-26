@@ -1,0 +1,19 @@
+/* .favorite-list-page is this component's own root element, so it is not ::deep. */
+.favorite-list-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+::deep .favorite-list-container {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.favorite-list-missing {
+    padding: 24px 16px;
+    color: var(--mud-palette-text-secondary);
+}

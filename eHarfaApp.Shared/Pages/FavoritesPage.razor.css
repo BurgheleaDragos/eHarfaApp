@@ -6,9 +6,255 @@
     box-sizing: border-box;
 }
 
-::deep .favorites-container {
+.favorites-content {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+    max-width: 40rem;
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px 16px 24px;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.favorites-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.favorites-heading {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--mud-palette-text-primary);
+}
+
+.list-new-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px 8px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--mud-palette-primary), #2fd3a5);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    color: #fff;
+    font-family: var(--mud-typography-default-family);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.list-new-button:active {
+    transform: scale(0.96);
+}
+
+.list-new-button ::deep .mud-icon-root {
+    font-size: 20px;
+}
+
+/* Name field with its buttons (new list, rename). */
+.list-name-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.list-name-form.inline {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 10px 12px;
+}
+
+.list-name-input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 10px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    font-family: var(--mud-typography-default-family);
+    font-size: 1rem;
+    outline: none;
+}
+
+.list-name-input:focus {
+    border-color: var(--mud-palette-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mud-palette-primary) 25%, transparent);
+}
+
+.list-form-button {
+    padding: 9px 14px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--mud-palette-text-primary);
+    font-family: var(--mud-typography-default-family);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.list-form-button.primary {
+    border-color: transparent;
+    background: var(--mud-palette-primary);
+    color: #fff;
+}
+
+.list-form-button.danger {
+    border-color: transparent;
+    background: var(--mud-palette-error);
+    color: #fff;
+}
+
+.favorites-empty {
+    margin-top: 24px;
+    text-align: center;
+    color: var(--mud-palette-text-secondary);
+    line-height: 1.5;
+}
+
+.favorites-empty p {
+    margin: 0 0 8px;
+}
+
+.favorites-empty ::deep .favorites-empty-icon {
+    font-size: 56px;
+    color: var(--mud-palette-primary);
+    opacity: 0.8;
+}
+
+.favorite-lists {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* One card per list. */
+.favorite-list-row {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 14px;
+    background: var(--mud-palette-surface);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.favorite-list-main {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 4px 12px 12px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.favorite-list-main:active {
+    background-color: var(--mud-palette-action-default-hover);
+    border-radius: 14px;
+}
+
+.favorite-list-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--mud-palette-primary), #2fd3a5);
+    color: #fff;
+}
+
+.favorite-list-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.favorite-list-name {
+    overflow: hidden;
+    color: var(--mud-palette-text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.favorite-list-count {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.85rem;
+}
+
+.favorite-list-more {
+    flex-shrink: 0;
+    width: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--mud-palette-text-secondary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.favorite-list-menu {
+    position: absolute;
+    top: calc(100% - 6px);
+    right: 8px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    min-width: 170px;
+    padding: 6px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 12px;
+    background: var(--mud-palette-surface);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+
+.favorite-list-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--mud-palette-text-primary);
+    font-family: var(--mud-typography-default-family);
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.favorite-list-menu button:active {
+    background-color: var(--mud-palette-action-default-hover);
+}
+
+.favorite-list-menu button.danger {
+    color: var(--mud-palette-error);
+}
+
+.list-confirm {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    color: var(--mud-palette-text-primary);
+}
+
+.list-confirm-buttons {
+    display: flex;
+    gap: 8px;
 }

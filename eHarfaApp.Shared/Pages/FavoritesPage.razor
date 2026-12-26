@@ -1,10 +1,259 @@
 @page "/favorites"
+@using eHarfaApp.Shared.DAL
 
+@* The user's own favorite lists (e.g. "Slujire Suceava"): make, rename, delete,
+   and open a list to see and search its songs. *@
 <section class="favorites-page">
     <PageTitle>Favorite</PageTitle>
     <SectionContent SectionName="page-title">Favorite</SectionContent>
 
-    <MudContainer Class="favorites-container">
-        <SongBrowser FavoritesOnly="true" />
-    </MudContainer>
+    <div class="favorites-content">
+        <div class="favorites-header">
+            <span class="favorites-heading mud-typography">Listele mele</span>
+            @if (!_creating)
+            {
+                <button type="button" class="list-new-button" @onclick="StartCreate">
+                    <MudIcon Icon="@Icons.Material.Rounded.Add" />
+                    <span>Listă nouă</span>
+                </button>
+            }
+        </div>
+
+        @if (_creating)
+        {
+            <div class="list-name-form">
+                <input class="list-name-input mud-typography"
+                       placeholder="Numele listei, ex. Slujire Suceava"
+                       maxlength="60"
+                       autofocus
+                       @bind="_newName"
+                       @bind:event="oninput"
+                       @onkeydown="OnCreateKeyDown" />
+                <button type="button" class="list-form-button primary" @onclick="CreateAsync">Creează</button>
+                <button type="button" class="list-form-button" @onclick="CancelCreate">Renunță</button>
+            </div>
+        }
+
+        @if (_isLoaded && _lists.Count == 0 && !_creating)
+        {
+            <div class="favorites-empty mud-typography">
+                <MudIcon Icon="@Icons.Material.Rounded.QueueMusic" Class="favorites-empty-icon" />
+                <p>Fă-ți propriile liste de cântări, de exemplu „Slujire Suceava” pentru o repetiție.</p>
+                <p>Apasă <b>Listă nouă</b>, apoi, pe pagina unei cântări, butonul rotund → <b>Adaugă în favorite</b> și alege lista.</p>
+            </div>
+        }
+
+        <div class="favorite-lists" role="list">
+            @foreach (var list in _lists)
+            {
+                var current = list;
+                <div class="favorite-list-row" role="listitem" @key="current.Id">
+                    @if (_renamingId == current.Id)
+                    {
+                        <div class="list-name-form inline">
+                            <input class="list-name-input mud-typography"
+                                   maxlength="60"
+                                   autofocus
+                                   @bind="_renameText"
+                                   @bind:event="oninput"
+                                   @onkeydown="OnRenameKeyDown" />
+                            <button type="button" class="list-form-button primary" @onclick="SaveRenameAsync">Salvează</button>
+                            <button type="button" class="list-form-button" @onclick="CancelRename">Renunță</button>
+                        </div>
+                    }
+                    else if (_confirmDeleteId == current.Id)
+                    {
+                        <div class="list-confirm mud-typography">
+                            <span>Ștergi lista „@current.Name”? Cântările rămân în aplicație.</span>
+                            <div class="list-confirm-buttons">
+                                <button type="button" class="list-form-button danger" @onclick="() => DeleteAsync(current.Id)">Șterge</button>
+                                <button type="button" class="list-form-button" @onclick="() => _confirmDeleteId = null">Renunță</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="favorite-list-main" @onclick="() => OpenList(current.Id)">
+                            <span class="favorite-list-icon">
+                                <MudIcon Icon="@Icons.Material.Rounded.QueueMusic" />
+                            </span>
+                            <span class="favorite-list-text">
+                                <span class="favorite-list-name mud-typography">@current.Name</span>
+                                <span class="favorite-list-count mud-typography">@SongCountText(current.SongCount)</span>
+                            </span>
+                        </div>
+                        <button type="button"
+                                class="favorite-list-more"
+                                aria-label="Opțiuni pentru listă"
+                                @onclick="() => ToggleMenu(current.Id)">
+                            <MudIcon Icon="@Icons.Material.Rounded.MoreVert" />
+                        </button>
+                        @if (_menuId == current.Id)
+                        {
+                            <div class="favorite-list-menu">
+                                <button type="button" @onclick="() => StartRename(current)">
+                                    <MudIcon Icon="@Icons.Material.Rounded.Edit" /> Redenumește
+                                </button>
+                                <button type="button" class="danger" @onclick="() => AskDelete(current.Id)">
+                                    <MudIcon Icon="@Icons.Material.Rounded.DeleteOutline" /> Șterge
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </div>
 </section>
+
+@code {
+    [Inject]
+    private ISongService SongService { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = null!;
+
+    [Inject]
+    private ISnackbar Snackbar { get; set; } = null!;
+
+    private List<FavoriteList> _lists = [];
+    private bool _isLoaded;
+    private bool _creating;
+    private string _newName = string.Empty;
+    private int? _menuId;
+    private int? _renamingId;
+    private string _renameText = string.Empty;
+    private int? _confirmDeleteId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _lists = await SongService.GetFavoriteListsAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        _isLoaded = true;
+    }
+
+    private static string SongCountText(int count) => count switch
+    {
+        0 => "nicio cântare",
+        1 => "1 cântare",
+        < 20 => $"{count} cântări",
+        _ => $"{count} de cântări"
+    };
+
+    private void OpenList(int listId)
+    {
+        NavigationManager.NavigateTo($"favorites/{listId}");
+    }
+
+    private void StartCreate()
+    {
+        _creating = true;
+        _newName = string.Empty;
+        _menuId = null;
+    }
+
+    private void CancelCreate()
+    {
+        _creating = false;
+    }
+
+    private async Task OnCreateKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+            await CreateAsync();
+        else if (args.Key == "Escape")
+            CancelCreate();
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newName))
+            return;
+
+        try
+        {
+            await SongService.CreateFavoriteListAsync(_newName);
+            _creating = false;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lista nu a putut fi creată: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void ToggleMenu(int listId)
+    {
+        _menuId = _menuId == listId ? null : listId;
+    }
+
+    private void StartRename(FavoriteList list)
+    {
+        _menuId = null;
+        _renamingId = list.Id;
+        _renameText = list.Name;
+    }
+
+    private void CancelRename()
+    {
+        _renamingId = null;
+    }
+
+    private async Task OnRenameKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+            await SaveRenameAsync();
+        else if (args.Key == "Escape")
+            CancelRename();
+    }
+
+    private async Task SaveRenameAsync()
+    {
+        if (_renamingId is not { } listId || string.IsNullOrWhiteSpace(_renameText))
+            return;
+
+        try
+        {
+            await SongService.RenameFavoriteListAsync(listId, _renameText);
+            _renamingId = null;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lista nu a putut fi redenumită: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void AskDelete(int listId)
+    {
+        _menuId = null;
+        _confirmDeleteId = listId;
+    }
+
+    private async Task DeleteAsync(int listId)
+    {
+        _confirmDeleteId = null;
+
+        try
+        {
+            await SongService.DeleteFavoriteListAsync(listId);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lista nu a putut fi ștearsă: {ex.Message}", Severity.Error);
+        }
+    }
+}

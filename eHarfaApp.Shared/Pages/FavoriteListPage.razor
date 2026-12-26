@@ -1,0 +1,45 @@
+@page "/favorites/{ListId:int}"
+
+@* The songs of one of the user's favorite lists, with search, like a category. *@
+<section class="favorite-list-page">
+    <PageTitle>@Title</PageTitle>
+    <SectionContent SectionName="page-title">@Title</SectionContent>
+
+    <MudContainer Class="favorite-list-container">
+        @if (_notFound)
+        {
+            <div class="favorite-list-missing mud-typography mud-typography-body1">
+                Lista nu mai există.
+            </div>
+        }
+        else
+        {
+            <SongBrowser FavoriteListId="@ListId" />
+        }
+    </MudContainer>
+</section>
+
+@code {
+    [Parameter]
+    public int ListId { get; set; }
+
+    [Inject]
+    public ISongService SongService { get; set; } = null!;
+
+    private string Title { get; set; } = "Favorite";
+    private bool _notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            var list = await SongService.GetFavoriteListAsync(ListId);
+            _notFound = list is null;
+            Title = list?.Name ?? "Favorite";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+}
