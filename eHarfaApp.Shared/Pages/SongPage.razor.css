@@ -434,3 +434,16 @@
     -webkit-user-select: none;
     user-select: none;
 }
+
+/* Phone on its side with the keyboard open: only a thin strip is left above the
+   keyboard, so the sheet shows just the name of the new list and "Creează". */
+@media (max-height: 240px) {
+    .lists-sheet {
+        max-height: none;
+        padding-block: 8px;
+    }
+
+    .lists-sheet:has(.lists-sheet-new-form) > :not(.lists-sheet-new-form) {
+        display: none;
+    }
+}

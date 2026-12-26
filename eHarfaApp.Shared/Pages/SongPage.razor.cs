@@ -287,10 +287,8 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        // Leaving the song always brings back the header, the bottom bar and the system bars.
-        if (_isFullScreen)
-            await SetFullScreenAsync(false);
-
+        // First the gestures: the next song may open while the system bars are coming back,
+        // and its own gestures must not be the ones removed here.
         try
         {
             await JS.InvokeVoidAsync("eHarfa.disposeSongGestures", "song-content");
@@ -299,6 +297,14 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         {
             // The WebView has already been disposed.
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+
+        // Leaving the song always brings back the header, the bottom bar and the system bars.
+        if (_isFullScreen)
+            await SetFullScreenAsync(false);
 
         _dotNetRef?.Dispose();
     }
