@@ -52,7 +52,7 @@
              Android 12+ can show just a small round icon in the center, so the
              start-up photo is shown full screen by the app itself instead
              (wwwroot/startup.jpg, see wwwroot/index.html). -->
-        <MauiSplashScreen Include="Resources\Splash\splash_blank.png" Link="splash.png" BaseSize="432,432" Color="#5B8C6A" />
+        <MauiSplashScreen Include="Resources\Splash\splash_blank.png" Link="splash.png" BaseSize="432,432" Color="#2E7D5B" />
 
         <!-- Android needs a drawable with the same name used by the generated
              splash resource.  It uses the same (transparent) image. -->

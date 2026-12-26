@@ -5,9 +5,13 @@
     <SectionContent SectionName="page-title">@Song?.Title</SectionContent>
     
     <MudStack AlignItems="AlignItems.Start">
-        <MudText Typo="Typo.h6" Class="scale pt-4 pl-2" Align="Align.Left">
-            @Song?.Scale
-        </MudText>
+        @if (!string.IsNullOrWhiteSpace(Song?.Scale))
+        {
+            <div class="song-scale mud-typography">
+                <MudIcon Icon="@Icons.Material.Rounded.MusicNote" />
+                <span>@Song.Scale</span>
+            </div>
+        }
         <MudText
             Align="Align.Left"
             Class="song-content content py-4 mx-3"
@@ -59,7 +63,6 @@
                     aria-label="@(_actionsOpen ? "Închide acțiunile" : "Acțiuni pentru cântare")"
                     aria-expanded="@(_actionsOpen ? "true" : "false")"
                     @onclick="ToggleActions">
-                <span class="song-actions-main-glow"></span>
                 <MudIcon Icon="@Icons.Material.Rounded.Add" Class="song-actions-main-icon" />
                 @if (_isFavorite)
                 {

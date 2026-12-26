@@ -2,6 +2,12 @@
 
 <style>
     html { font-size: @(_settings?.FontSize ?? 16)px; }
+    :root {
+        /* The main green for texts and icons (lighter at night, so it stays readable)
+           and its pale tint for backgrounds. Filled buttons use --mud-palette-primary. */
+        --app-accent: @(_isDarkMode ? NightAccent : HeaderColor);
+        --app-tint: @(_isDarkMode ? "rgba(46, 125, 91, 0.34)" : "rgba(46, 125, 91, 0.12)");
+    }
 </style>
 
 <MudThemeProvider Theme="_theme" @bind-IsDarkMode="@_isDarkMode" @ref="_mudThemeProvider"/>
@@ -11,7 +17,7 @@
 
 <section class="page">
     <MudLayout Class="main">
-        <MudAppBar Elevation="1" Class="pt-safe-area-inset-top z-index-9999">
+        <MudAppBar Elevation="0" Class="pt-safe-area-inset-top z-index-9999">
             @* The back button is shown only on inner pages (a category, a song);
                on the main sections the bottom bar is used instead. A hidden
                placeholder on the right keeps the title centered. *@
@@ -40,15 +46,15 @@
         </MudMainContent>
         <nav class="bottom-nav" aria-label="Meniu principal">
             <a href="" class="bottom-nav-item @(_activeSection == MainSection.Songs ? "active" : "")">
-                <MudIcon Icon="@Icons.Material.Outlined.LibraryMusic" />
+                <span class="bottom-nav-icon"><MudIcon Icon="@(_activeSection == MainSection.Songs ? Icons.Material.Rounded.LibraryMusic : Icons.Material.Outlined.LibraryMusic)" /></span>
                 <span>eHarfa</span>
             </a>
             <a href="favorites" class="bottom-nav-item @(_activeSection == MainSection.Favorites ? "active" : "")">
-                <MudIcon Icon="@(_activeSection == MainSection.Favorites ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)" />
+                <span class="bottom-nav-icon"><MudIcon Icon="@(_activeSection == MainSection.Favorites ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)" /></span>
                 <span>Favorite</span>
             </a>
             <a href="settings" class="bottom-nav-item @(_activeSection == MainSection.Settings ? "active" : "")">
-                <MudIcon Icon="@Icons.Material.Outlined.Settings" />
+                <span class="bottom-nav-icon"><MudIcon Icon="@(_activeSection == MainSection.Settings ? Icons.Material.Rounded.Settings : Icons.Material.Outlined.Settings)" /></span>
                 <span>Setări</span>
             </a>
         </nav>

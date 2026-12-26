@@ -13,7 +13,7 @@
             FixedContent="true"
             CheckMark="false"
             Color="Color.Primary"
-            Class="home-view-switch">
+            Class="home-view-switch app-segmented">
             <MudToggleItem Value="HomeView.AllSongs" Text="Toate cântările" />
             <MudToggleItem Value="HomeView.Categories" Text="Categorii" />
         </MudToggleGroup>
@@ -32,7 +32,12 @@
                              class="category-item mud-typography mud-typography-body1"
                              role="listitem"
                              @onclick="() => OpenCategory(category.Id)">
-                            @CategoryDisplayNames.GetNumberedName(category)
+                            @if (int.TryParse(category.Id, out _))
+                            {
+                                <span class="category-number">@category.Id</span>
+                            }
+                            <span class="category-name">@CategoryDisplayNames.GetName(category)</span>
+                            <MudIcon Icon="@Icons.Material.Rounded.ChevronRight" Class="category-arrow" />
                         </div>
                     }
                 </div>
