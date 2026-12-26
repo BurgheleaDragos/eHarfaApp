@@ -1,25 +1,96 @@
-::deep .settings-page {
+.settings-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     max-width: 38rem;
-    padding-top: 8px;
-    padding-bottom: 24px;
+    margin-inline: auto;
+    padding: 16px 16px 24px;
+    box-sizing: border-box;
 }
 
-::deep .settings-label,
-::deep .settings-control {
+/* One card per setting. */
+.settings-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 18px;
+    background-color: var(--mud-palette-surface);
+}
+
+.settings-card-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+}
+
+.settings-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background-color: var(--app-tint);
+    color: var(--app-accent);
+}
+
+.settings-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--mud-palette-text-primary);
     font-family: var(--mud-typography-default-family);
+    font-size: clamp(14px, 1rem, 20px);
+    font-weight: 600;
+}
+
+.settings-contact {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     min-width: 0;
 }
 
-::deep .settings-label {
-    white-space: nowrap;
+.font-size-stepper {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 4px;
+    border-radius: 999px;
+    background-color: var(--app-tint);
 }
 
-/* The theme buttons keep a readable size that always fits, even with a large font. */
-::deep .settings-control .mud-toggle-item {
-    min-width: 0;
-    padding-inline: 4px;
-    font-size: clamp(12px, 0.875em, 16px);
-    white-space: nowrap;
+.font-size-stepper button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--mud-palette-primary);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 120ms ease;
+}
+
+.font-size-stepper button:active {
+    transform: scale(0.92);
+}
+
+.font-size-stepper button:disabled {
+    opacity: 0.4;
+}
+
+.font-size-value {
+    min-width: 40px;
+    color: var(--mud-palette-text-primary);
+    font-family: var(--mud-typography-default-family);
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
 }
 
 ::deep .settings-hint {

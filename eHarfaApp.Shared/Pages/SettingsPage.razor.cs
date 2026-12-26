@@ -12,6 +12,9 @@ public partial class SettingsPage: ComponentBase, IDisposable
     private const int FontSizeSaveDelayMilliseconds = 500;
     private CancellationTokenSource? _fontSizeSave;
 
+    private const int MinFontSize = 10;
+    private const int MaxFontSize = 30;
+
     [Inject]
     private ISettingsService SettingsService { get; set; } = null!;
 

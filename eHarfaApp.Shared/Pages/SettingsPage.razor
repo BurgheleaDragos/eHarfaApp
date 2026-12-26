@@ -6,69 +6,76 @@
     <PageTitle>Setări</PageTitle>
     <SectionContent SectionName="page-title">Setări</SectionContent>
 
-        <MudStack Spacing="3" Class="settings-page ma-4">
-            <MudStack Spacing="1">
-                <MudText Class="settings-label" Typo="Typo.body1">
-                    Dimensiune font:
-                </MudText>
-                <MudNumericField
-                    T="int"
-                    Min="10"
-                    Max="30"
-                    Step="1"
-                    FullWidth="true"
-                    Typo="Typo.body1"
-                    Variant="Variant.Text"
-                    Value="@_settings.FontSize"
-                    ValueChanged="OnFontSizeChanged" />
-            </MudStack>
+    <div class="settings-page">
+        <div class="settings-card settings-card-row">
+            <span class="settings-icon"><MudIcon Icon="@Icons.Material.Rounded.FormatSize" /></span>
+            <span class="settings-label mud-typography">Dimensiune font</span>
+            <div class="font-size-stepper" role="group" aria-label="Dimensiune font">
+                <button type="button"
+                        aria-label="Micșorează fontul"
+                        disabled="@(_settings.FontSize <= MinFontSize)"
+                        @onclick="() => OnFontSizeChanged(Math.Max(MinFontSize, _settings.FontSize - 1))">
+                    <MudIcon Icon="@Icons.Material.Rounded.Remove" />
+                </button>
+                <span class="font-size-value" aria-live="polite">@_settings.FontSize</span>
+                <button type="button"
+                        aria-label="Mărește fontul"
+                        disabled="@(_settings.FontSize >= MaxFontSize)"
+                        @onclick="() => OnFontSizeChanged(Math.Min(MaxFontSize, _settings.FontSize + 1))">
+                    <MudIcon Icon="@Icons.Material.Rounded.Add" />
+                </button>
+            </div>
+        </div>
 
-            <MudStack Spacing="1">
-                <MudText Class="settings-label" Typo="Typo.body1">
-                    Familie font:
-                </MudText>
-                <MudSelect
-                    T="string"
-                    FullWidth="true"
-                    Value="@_settings.FontFamily"
-                    ValueChanged="OnFontFamilyChanged">
-                    @foreach (var family in _fontFamilies)
-                    {
-                        <MudSelectItem Value="@family" Style="@($"font-family: '{family}', sans-serif;")">@family</MudSelectItem>
-                    }
-                </MudSelect>
-            </MudStack>
+        <div class="settings-card">
+            <div class="settings-card-row">
+                <span class="settings-icon"><MudIcon Icon="@Icons.Material.Rounded.TextFields" /></span>
+                <span class="settings-label mud-typography">Familie font</span>
+            </div>
+            <MudSelect
+                T="string"
+                FullWidth="true"
+                Variant="Variant.Outlined"
+                Margin="Margin.Dense"
+                Class="app-field"
+                Value="@_settings.FontFamily"
+                ValueChanged="OnFontFamilyChanged">
+                @foreach (var family in _fontFamilies)
+                {
+                    <MudSelectItem Value="@family" Style="@($"font-family: '{family}', sans-serif;")">@family</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
 
-            <MudStack Spacing="1">
-                <MudText Class="settings-label" Typo="Typo.body1">
-                    Contact:
-                </MudText>
-                <MudText Typo="Typo.body2" Style="word-break: break-word;">@_settings?.Contact</MudText>
-            </MudStack>
+        <div class="settings-card">
+            <div class="settings-card-row">
+                <span class="settings-icon"><MudIcon Icon="@Icons.Material.Rounded.DarkMode" /></span>
+                <span class="settings-label mud-typography">Temă</span>
+            </div>
+            <MudToggleGroup
+                T="ApplicationColor"
+                SelectionMode="SelectionMode.SingleSelection"
+                Value="@_settings.ApplicationColor"
+                ValueChanged="OnApplicationColorChanged"
+                FixedContent="false"
+                CheckMark="false"
+                Color="Color.Primary"
+                Class="settings-control app-segmented">
+                <MudToggleItem Value="@ApplicationColor.Automatic" Text="Automat" />
+                <MudToggleItem Value="@ApplicationColor.Light" Text="Zi" />
+                <MudToggleItem Value="@ApplicationColor.Dark" Text="Noapte" />
+            </MudToggleGroup>
+            <MudText Typo="Typo.body2" Class="settings-hint">
+                Automat: ziua fundal deschis, noaptea fundal închis, după setarea telefonului.
+            </MudText>
+        </div>
 
-            <MudStack Spacing="1">
-                <MudText
-                    Class="settings-label"
-                    Typo="Typo.body1">
-                    Temă
-                </MudText>
-                <MudToggleGroup
-                    T="ApplicationColor"
-                    SelectionMode="SelectionMode.SingleSelection"
-                    Value="@_settings.ApplicationColor"
-                    ValueChanged="OnApplicationColorChanged"
-                    FixedContent="false"
-                    CheckMark="false"
-                    Color="Color.Primary"
-                    Class="settings-control">
-                    <MudToggleItem Value="@ApplicationColor.Automatic" Text="Automat" />
-                    <MudToggleItem Value="@ApplicationColor.Light" Text="Zi" />
-                    <MudToggleItem Value="@ApplicationColor.Dark" Text="Noapte" />
-                </MudToggleGroup>
-                <MudText Typo="Typo.body2" Class="settings-hint">
-                    Automat: ziua fundal deschis, noaptea fundal închis, după setarea telefonului.
-                </MudText>
-            </MudStack>
-            
-        </MudStack>
+        <div class="settings-card settings-card-row">
+            <span class="settings-icon"><MudIcon Icon="@Icons.Material.Rounded.MailOutline" /></span>
+            <div class="settings-contact">
+                <span class="settings-label mud-typography">Contact</span>
+                <MudText Typo="Typo.body2" Class="settings-hint" Style="word-break: break-word;">@_settings?.Contact</MudText>
+            </div>
+        </div>
+    </div>
 </section>

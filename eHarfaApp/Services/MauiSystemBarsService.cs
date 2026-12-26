@@ -45,4 +45,31 @@ public class MauiSystemBarsService : ISystemBarsService
 #endif
         });
     }
+
+    public Task SetColorsAsync(string topColor, string bottomColor, bool bottomIsDark)
+    {
+        return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            // The page is visible only behind the system bars (the web view covers the rest),
+            // so its upper half colors the status bar and its lower half the navigation bar.
+            if (Application.Current?.Windows.FirstOrDefault()?.Page is { } page)
+            {
+                var top = Color.FromArgb(topColor);
+                var bottom = Color.FromArgb(bottomColor);
+                page.Background = new LinearGradientBrush(
+                    [new GradientStop(top, 0f), new GradientStop(top, 0.5f), new GradientStop(bottom, 0.5f), new GradientStop(bottom, 1f)],
+                    new Point(0, 0),
+                    new Point(0, 1));
+            }
+
+#if ANDROID
+            var window = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window;
+            if (window?.DecorView is null || WindowCompat.GetInsetsController(window, window.DecorView) is not { } controller)
+                return;
+
+            controller.AppearanceLightStatusBars = false; // white icons on the green header
+            controller.AppearanceLightNavigationBars = !bottomIsDark;
+#endif
+        });
+    }
 }

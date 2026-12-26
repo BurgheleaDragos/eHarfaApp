@@ -8,13 +8,16 @@
             @bind-Value="Search"
             Immediate="true"
             Clearable="true"
-            Label="Căutare"
-            Class="search-field"
-            Adornment="Adornment.End"
-            AdornmentIcon="@Icons.Material.Outlined.Search" />
+            Variant="Variant.Outlined"
+            Margin="Margin.Dense"
+            Placeholder="Caută o cântare"
+            aria-label="Căutare"
+            Class="search-field app-field"
+            Adornment="Adornment.Start"
+            AdornmentIcon="@Icons.Material.Rounded.Search" />
         <MudIconButton
-            Icon="@Icons.Material.Outlined.Tune"
-            Color="@(_showAdvancedSearch || HasCustomSearchOptions ? Color.Primary : Color.Default)"
+            Icon="@Icons.Material.Rounded.Tune"
+            Class="@(_showAdvancedSearch || HasCustomSearchOptions ? "search-options-button active" : "search-options-button")"
             aria-label="Căutare avansată"
             title="Căutare avansată"
             OnClick="ToggleAdvancedSearch" />

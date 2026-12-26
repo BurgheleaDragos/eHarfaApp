@@ -8,10 +8,13 @@ namespace eHarfaApp.Shared.Layout;
 
 public partial class MainLayout : LayoutComponentBase, IDisposable
 {
-    // Main color of the app (header, buttons, check boxes, active tab): a pale sage green.
+    // Main color of the app (header, buttons, check boxes, active tab): one emerald green, close to the app icon.
     // The same value is used in eHarfaApp/wwwroot/app.css, App.xaml, the Android
     // colors.xml and the splash screen color in eHarfaApp.csproj.
-    private const string HeaderColor = "#5B8C6A";
+    private const string HeaderColor = "#2E7D5B";
+
+    // The same green, lighter: texts and icons on the dark background of the night theme.
+    private const string NightAccent = "#7CC7A2";
 
     // Day theme: black text on a light cream background (easier on the eyes than pure white).
     private const string DayBackground = "#FAF6EC";
@@ -32,6 +35,10 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
 
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
+
+    // Registered only by the phone app (colors of the Android status and navigation bars).
+    [Inject]
+    private IServiceProvider Services { get; set; } = null!;
 
     [Inject]
     private NavigationManager NavigationManager { get; set; } = null!;
@@ -116,6 +123,7 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
             _systemIsDarkMode = await _mudThemeProvider.GetSystemDarkModeAsync();
             if (_useSystemDarkMode)
                 _isDarkMode = _systemIsDarkMode;
+            await ApplySystemBarColorsAsync();
 
             // The app is rendered: start hiding the start-up photo first, so it
             // never stays on screen even if something below fails.
@@ -135,6 +143,20 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         try
         {
             await JS.InvokeVoidAsync("eHarfa.hideStartupScreen", 700);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    /// <summary>Behind the status bar: the header color; behind the navigation bar: the bottom bar color.</summary>
+    private async Task ApplySystemBarColorsAsync()
+    {
+        try
+        {
+            if (Services.GetService(typeof(ISystemBarsService)) is ISystemBarsService systemBars)
+                await systemBars.SetColorsAsync(HeaderColor, _isDarkMode ? NightSurface : DaySurface, _isDarkMode);
         }
         catch (Exception ex)
         {
@@ -211,6 +233,7 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         {
             ApplySettings(settings);
             StateHasChanged();
+            return ApplySystemBarColorsAsync();
         });
     }
 
@@ -220,7 +243,11 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         if (_useSystemDarkMode)
         {
             _isDarkMode = newValue;
-            return InvokeAsync(StateHasChanged);
+            return InvokeAsync(() =>
+            {
+                StateHasChanged();
+                return ApplySystemBarColorsAsync();
+            });
         }
         return Task.CompletedTask;
     }

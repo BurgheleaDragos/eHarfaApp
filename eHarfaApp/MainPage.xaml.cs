@@ -20,7 +20,7 @@ public partial class MainPage : ContentPage
         blazorWebView.BlazorWebViewInitialized += (_, e) =>
         {
 #if ANDROID
-            e.WebView.SetBackgroundColor(Android.Graphics.Color.ParseColor("#5B8C6A"));
+            e.WebView.SetBackgroundColor(Android.Graphics.Color.ParseColor("#2E7D5B"));
 #endif
         };
     }
