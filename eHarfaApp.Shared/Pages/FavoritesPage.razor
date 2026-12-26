@@ -119,6 +119,7 @@
     private List<FavoriteList> _lists = [];
     private bool _isLoaded;
     private bool _creating;
+    private bool _saving;
     private string _newName = string.Empty;
     private int? _menuId;
     private int? _renamingId;
@@ -179,9 +180,11 @@
 
     private async Task CreateAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newName))
+        if (_saving || string.IsNullOrWhiteSpace(_newName))
             return;
 
+        // Quick repeated taps make only one list.
+        _saving = true;
         try
         {
             await SongService.CreateFavoriteListAsync(_newName);
@@ -191,6 +194,10 @@
         catch (Exception ex)
         {
             Snackbar.Add($"Lista nu a putut fi creată: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
         }
     }
 

@@ -80,7 +80,7 @@
     <div class="lists-sheet @(_listsSheetOpen ? "open" : "")"
          role="dialog"
          aria-label="Adaugă în favorite"
-         aria-hidden="@(_listsSheetOpen ? "false" : "true")">
+         inert="@(!_listsSheetOpen)">
         <div class="lists-sheet-handle"></div>
         <div class="lists-sheet-title mud-typography">Adaugă în favorite</div>
         <div class="lists-sheet-subtitle mud-typography">

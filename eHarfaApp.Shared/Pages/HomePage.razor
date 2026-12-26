@@ -21,10 +21,10 @@
         @* Swipe left / right switches between the two views. Both views stay
            rendered (only hidden), so the search and the list are kept. *@
         <MudSwipeArea OnSwipeEnd="HandleSwipe" Class="home-views">
-            <div class="home-view @(HomeState.View == HomeView.AllSongs ? "" : "home-view-hidden")">
+            <div class="home-view @(HomeState.View == HomeView.AllSongs ? "" : "home-view-hidden")" aria-hidden="@(HomeState.View == HomeView.AllSongs ? "false" : "true")">
                 <SongBrowser />
             </div>
-            <div class="home-view @(HomeState.View == HomeView.Categories ? "" : "home-view-hidden")">
+            <div class="home-view @(HomeState.View == HomeView.Categories ? "" : "home-view-hidden")" aria-hidden="@(HomeState.View == HomeView.Categories ? "false" : "true")">
                 <div class="category-list" role="list">
                     @foreach (var category in Categories)
                     {

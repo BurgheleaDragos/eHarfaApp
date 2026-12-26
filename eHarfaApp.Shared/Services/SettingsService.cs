@@ -59,7 +59,8 @@ public class SettingsService(IConfiguration configuration, SqliteDatabase sqlite
             FontSize = reader.GetInt32(reader.GetOrdinal("FontSize")),
             FontFamily = reader.GetString(reader.GetOrdinal("FontFamily")),
             ApplicationColor = (ApplicationColor)reader.GetInt32(reader.GetOrdinal("ApplicationColor")),
-            Contact = reader.GetString(reader.GetOrdinal("Contact")),
+            // Not a user setting: always the address of the installed version.
+            Contact = GetContact(),
             LastSynchronized = DateTime.Parse(
                 reader.GetString(reader.GetOrdinal("LastSynchronized")),
                 null,

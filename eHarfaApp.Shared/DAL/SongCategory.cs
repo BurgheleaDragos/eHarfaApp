@@ -13,7 +13,7 @@ public class SongCategory
         Icon = icon;
     }
 
-    public string Id { get; set; }
-    public string Title { get; set; }
-    public string Icon { get; set; }
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Icon { get; set; } = string.Empty;
 }

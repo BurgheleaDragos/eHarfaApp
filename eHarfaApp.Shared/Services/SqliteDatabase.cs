@@ -75,6 +75,11 @@ public class SqliteDatabase(IConfiguration configuration)
                     Name TEXT PRIMARY KEY
                 );
 
+                CREATE TABLE IF NOT EXISTS AppInfo (
+                    Name TEXT PRIMARY KEY,
+                    Value TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS Favorites (
                     SongId TEXT PRIMARY KEY,
                     AddedAt TEXT NOT NULL
@@ -128,34 +133,7 @@ public class SqliteDatabase(IConfiguration configuration)
 
     private async Task SeedAsync(SqliteConnection connection)
     {
-        if (await TableHasRowsAsync(connection, "SongCategories").ConfigureAwait(false) == false)
-        {
-            foreach (var category in SeedData.CreateCategories())
-            {
-                await using var insertCategory = connection.CreateCommand();
-                insertCategory.CommandText =
-                    """
-                    INSERT INTO SongCategories (Id, Title, Icon)
-                    VALUES (@Id, @Title, @Icon);
-                    """;
-                insertCategory.Parameters.AddWithValue("@Id", category.Id);
-                insertCategory.Parameters.AddWithValue("@Title", category.Title);
-                insertCategory.Parameters.AddWithValue("@Icon", category.Icon);
-                await insertCategory.ExecuteNonQueryAsync().ConfigureAwait(false);
-            }
-        }
-
-        if (await TableHasRowsAsync(connection, "Songs").ConfigureAwait(false) == false)
-        {
-            await using var transaction = connection.BeginTransaction();
-
-            foreach (var song in SeedData.ImportInitialSongs())
-            {
-                await InsertOrReplaceSongAsync(connection, song, transaction).ConfigureAwait(false);
-            }
-
-            await transaction.CommitAsync().ConfigureAwait(false);
-        }
+        await UpdateSongsAsync(connection).ConfigureAwait(false);
 
         if (await TableHasRowsAsync(connection, "Settings").ConfigureAwait(false) == false)
         {
@@ -186,6 +164,162 @@ public class SqliteDatabase(IConfiguration configuration)
             insertFont.Parameters.AddWithValue("@Name", fontFamily);
             await insertFont.ExecuteNonQueryAsync().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Writes the songs and categories packed in the app, the first time and again after an
+    /// update of the app that changed them. All in one transaction: an interrupted update
+    /// leaves the old songs in place and is done at the next start.
+    /// </summary>
+    private static async Task UpdateSongsAsync(SqliteConnection connection)
+    {
+        var version = SeedData.GetSongsVersion();
+        if (await ReadInstalledSongsVersionAsync(connection).ConfigureAwait(false) == version)
+            return;
+
+        var oldSongs = await ReadSongKeysAsync(connection).ConfigureAwait(false);
+        var newSongs = SeedData.ImportInitialSongs();
+
+        await using var transaction = connection.BeginTransaction();
+
+        await ExecuteAsync(connection, transaction, "DELETE FROM Songs;").ConfigureAwait(false);
+        await ExecuteAsync(connection, transaction, "DELETE FROM SongCategories;").ConfigureAwait(false);
+
+        foreach (var category in SeedData.CreateCategories())
+        {
+            await ExecuteAsync(connection, transaction,
+                "INSERT INTO SongCategories (Id, Title, Icon) VALUES (@Id, @Title, @Icon);",
+                ("@Id", category.Id), ("@Title", category.Title), ("@Icon", category.Icon)).ConfigureAwait(false);
+        }
+
+        foreach (var song in newSongs)
+        {
+            await InsertOrReplaceSongAsync(connection, song, transaction).ConfigureAwait(false);
+        }
+
+        await MoveFavoritesAsync(connection, transaction, oldSongs, newSongs).ConfigureAwait(false);
+
+        await ExecuteAsync(connection, transaction,
+            "INSERT OR REPLACE INTO AppInfo (Name, Value) VALUES ('SongsVersion', @Version);",
+            ("@Version", version)).ConfigureAwait(false);
+
+        await transaction.CommitAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The id of a song is its place in the songs file, so it changes when songs are added or
+    /// removed before it. The favorites follow the song, found by its title, category and lyrics.
+    /// </summary>
+    private static async Task MoveFavoritesAsync(
+        SqliteConnection connection, SqliteTransaction transaction,
+        Dictionary<string, SongKey> oldSongs, List<Song> newSongs)
+    {
+        var newKeys = newSongs.ToDictionary(song => song.Id, SongKey.From, StringComparer.Ordinal);
+        var newIdsByTitle = newKeys.ToLookup(pair => pair.Value.Title, pair => pair.Key, StringComparer.OrdinalIgnoreCase);
+
+        var favorites = new List<(long ListId, string SongId, string AddedAt)>();
+        await using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "SELECT ListId, SongId, AddedAt FROM FavoriteListSongs;";
+            await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
+            while (await reader.ReadAsync().ConfigureAwait(false))
+                favorites.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
+        }
+
+        var moved = favorites
+            .Select(favorite => (favorite.ListId, favorite.SongId, favorite.AddedAt, NewId: FindNewId(favorite.SongId)))
+            .Where(favorite => favorite.NewId != favorite.SongId)
+            .ToList();
+
+        // First all the old places are freed, then the new ones are taken (ids can swap).
+        foreach (var favorite in moved)
+        {
+            await ExecuteAsync(connection, transaction,
+                "DELETE FROM FavoriteListSongs WHERE ListId = @ListId AND SongId = @SongId;",
+                ("@ListId", favorite.ListId), ("@SongId", favorite.SongId)).ConfigureAwait(false);
+        }
+
+        foreach (var favorite in moved)
+        {
+            await ExecuteAsync(connection, transaction,
+                "INSERT OR IGNORE INTO FavoriteListSongs (ListId, SongId, AddedAt) VALUES (@ListId, @SongId, @AddedAt);",
+                ("@ListId", favorite.ListId), ("@SongId", favorite.NewId), ("@AddedAt", favorite.AddedAt)).ConfigureAwait(false);
+        }
+
+        string FindNewId(string oldId)
+        {
+            if (!oldSongs.TryGetValue(oldId, out var old))
+                return oldId;
+
+            // The best match among the songs with the same title; with equal matches, the same id.
+            var best = newIdsByTitle[old.Title]
+                .Select(id => (Id: id, Key: newKeys[id]))
+                .OrderByDescending(match => match.Key.Content == old.Content)
+                .ThenByDescending(match => match.Key.CategoryId == old.CategoryId)
+                .ThenByDescending(match => match.Id == oldId)
+                .Select(match => match.Id)
+                .FirstOrDefault();
+            if (best is not null)
+                return best;
+
+            // The title was corrected: the song with the same lyrics.
+            if (!string.IsNullOrWhiteSpace(old.Content)
+                && newKeys.FirstOrDefault(pair => pair.Value.Content == old.Content).Key is { } sameLyrics)
+                return sameLyrics;
+
+            return oldId;
+        }
+    }
+
+    private sealed record SongKey(string Title, string CategoryId, string Content)
+    {
+        public static SongKey From(Song song) => new(song.Title.Trim(), song.CategoryId, (song.Content ?? string.Empty).Trim());
+    }
+
+    private static async Task<Dictionary<string, SongKey>> ReadSongKeysAsync(SqliteConnection connection)
+    {
+        var keys = new Dictionary<string, SongKey>(StringComparer.Ordinal);
+
+        // Needed only for the songs in the favorite lists.
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT Id, Title, CategoryId, Content
+            FROM Songs
+            WHERE Id IN (SELECT SongId FROM FavoriteListSongs);
+            """;
+        await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
+        while (await reader.ReadAsync().ConfigureAwait(false))
+        {
+            keys[reader.GetString(0)] = SongKey.From(new Song
+            {
+                Title = reader.GetString(1),
+                CategoryId = reader.GetString(2),
+                Content = reader.IsDBNull(3) ? null : reader.GetString(3)
+            });
+        }
+
+        return keys;
+    }
+
+    private static async Task<string?> ReadInstalledSongsVersionAsync(SqliteConnection connection)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Value FROM AppInfo WHERE Name = 'SongsVersion';";
+        return await command.ExecuteScalarAsync().ConfigureAwait(false) as string;
+    }
+
+    private static async Task ExecuteAsync(
+        SqliteConnection connection, SqliteTransaction transaction, string sql,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+            command.Parameters.AddWithValue(name, value);
+        await command.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 
     private string GetContact()

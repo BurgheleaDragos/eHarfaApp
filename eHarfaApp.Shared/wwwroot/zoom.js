@@ -160,6 +160,8 @@ window.eHarfa.initSongGestures = (className, textToCopy, dotNetRef) => {
                 indicator.style.transition = "opacity 180ms ease";
                 indicator.style.opacity = "0";
                 setTimeout(() => window.eHarfa.navigateBack('/'), 150);
+                // Still here (Back only closed the full screen): the lyrics return.
+                setTimeout(() => { if (el.isConnected) resetSwipe(); }, 700);
             } else {
                 resetSwipe();
             }
