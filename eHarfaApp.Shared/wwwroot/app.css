@@ -89,6 +89,19 @@ html, body {
     color: #fff;
 }
 
+/* These icons sit in boxes of a fixed size, so they do not grow with the font size
+   from Settings (at 30 they covered the labels of the bottom bar). */
+.bottom-nav-icon .mud-icon-root,
+.settings-icon .mud-icon-root,
+.font-size-stepper .mud-icon-root,
+.search-options-button .mud-icon-root,
+.favorite-list-icon .mud-icon-root,
+.favorite-list-menu .mud-icon-root {
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+}
+
 /* Rounded, filled fields (search, font family). */
 .app-field .mud-input.mud-input-outlined {
     border-radius: 14px;
