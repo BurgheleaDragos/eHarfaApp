@@ -53,7 +53,18 @@
     min-width: 0;
 }
 
+/* When the longest word of the label does not fit, the - / + buttons go below it. */
+.font-size-row {
+    flex-wrap: wrap;
+}
+
+.font-size-row .settings-label {
+    flex: 1 1 min-content;
+    min-width: min-content;
+}
+
 .font-size-stepper {
+    margin-left: auto;
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -88,7 +99,7 @@
     min-width: 40px;
     color: var(--mud-palette-text-primary);
     font-family: var(--mud-typography-default-family);
-    font-size: 17px;
+    font-size: calc(17px * var(--label-fit, 1));
     font-weight: 700;
     text-align: center;
 }

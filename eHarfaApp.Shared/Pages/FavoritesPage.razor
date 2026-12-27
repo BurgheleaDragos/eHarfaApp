@@ -25,7 +25,7 @@
                 <input class="list-name-input mud-typography"
                        placeholder="Numele listei, ex. Slujire Suceava"
                        maxlength="60"
-                       autofocus
+                       @ref="_nameInput"
                        @bind="_newName"
                        @bind:event="oninput"
                        @onkeydown="OnCreateKeyDown" />
@@ -53,7 +53,7 @@
                         <div class="list-name-form inline">
                             <input class="list-name-input mud-typography"
                                    maxlength="60"
-                                   autofocus
+                                   @ref="_nameInput"
                                    @bind="_renameText"
                                    @bind:event="oninput"
                                    @onkeydown="OnRenameKeyDown" />
@@ -120,6 +120,10 @@
     private bool _isLoaded;
     private bool _creating;
     private bool _saving;
+
+    // The name field of the open form (new list or rename; never both at once).
+    private ElementReference _nameInput;
+    private bool _focusNameInput;
     private string _newName = string.Empty;
     private int? _menuId;
     private int? _renamingId;
@@ -129,6 +133,24 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusNameInput)
+            return;
+
+        // The autofocus attribute works only once per page load, so the focus is set here.
+        _focusNameInput = false;
+        try
+        {
+            await _nameInput.FocusAsync();
+        }
+        catch (Exception ex)
+        {
+            // Only the focus is lost; the field can still be tapped.
+            Console.WriteLine(ex.Message);
+        }
     }
 
     private async Task LoadAsync()
@@ -161,6 +183,8 @@
     private void StartCreate()
     {
         _creating = true;
+        _renamingId = null;
+        _focusNameInput = true;
         _newName = string.Empty;
         _menuId = null;
     }
@@ -209,6 +233,8 @@
     private void StartRename(FavoriteList list)
     {
         _menuId = null;
+        _creating = false;
+        _focusNameInput = true;
         _renamingId = list.Id;
         _renameText = list.Name;
     }

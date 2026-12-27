@@ -1,5 +1,19 @@
 window.eHarfa = window.eHarfa || {};
 
+// The labels in places of a fixed size (the header, the switches, the font size buttons) grow
+// with the text size of the phone only up to 130%, more would be cut off: see --label-fit in
+// the CSS files. The lyrics and the lists always follow the phone.
+(() => {
+    const maxLabelScale = 1.3;
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;visibility:hidden;font-size:100px";
+    document.body.append(probe);
+    // The web view already includes the phone's text size in the computed size.
+    const textScale = parseFloat(getComputedStyle(probe).fontSize) / 100 || 1;
+    probe.remove();
+    document.documentElement.style.setProperty("--label-fit", Math.min(1, maxLabelScale / textScale));
+})();
+
 // The clean-up of each song page, by class name. Kept here and not on the element:
 // when the page closes, the element is often already gone from the document, but the
 // tap handlers sit on the main content area, which stays.

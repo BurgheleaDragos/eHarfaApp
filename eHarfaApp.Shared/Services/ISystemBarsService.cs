@@ -9,8 +9,9 @@ public interface ISystemBarsService
     Task SetHiddenAsync(bool hidden);
 
     /// <summary>
-    /// Colors ("#RRGGBB") behind the status bar and behind the navigation bar.
+    /// Colors ("#RRGGBB") behind the status bar and behind the navigation bar;
+    /// in full screen, when the bars are hidden, <paramref name="pageColor"/> is used for both.
     /// <paramref name="bottomIsDark"/> selects light or dark icons on the navigation bar.
     /// </summary>
-    Task SetColorsAsync(string topColor, string bottomColor, bool bottomIsDark);
+    Task SetColorsAsync(string topColor, string bottomColor, string pageColor, bool bottomIsDark);
 }

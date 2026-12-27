@@ -9,6 +9,16 @@
     --safe-area-inset-right: max(env(safe-area-inset-right), var(--native-window-inset-right, 0px));
 }
 
+/* On Android the page itself (MainPage) already keeps clear of the system bars. The web view
+   still reports the status bar for a second or two when the keyboard first opens, which
+   pushed the header down; so its values are not used there. */
+html.eharfa-android {
+    --safe-area-inset-top: 0px;
+    --safe-area-inset-bottom: 0px;
+    --safe-area-inset-left: 0px;
+    --safe-area-inset-right: 0px;
+}
+
 :root{
     --color-neutral-white: #FFFFFF;
     --color-neutral-black: #000000;

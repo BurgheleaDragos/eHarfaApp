@@ -11,10 +11,18 @@ namespace eHarfaApp.Services;
 /// </summary>
 public class MauiSystemBarsService : ISystemBarsService
 {
+    private string? _topColor;
+    private string? _bottomColor;
+    private string? _pageColor;
+    private bool _hidden;
+
     public Task SetHiddenAsync(bool hidden)
     {
         return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
         {
+            _hidden = hidden;
+            ApplyColors();
+
 #if ANDROID
             var window = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window;
             if (window?.DecorView is null)
@@ -46,21 +54,14 @@ public class MauiSystemBarsService : ISystemBarsService
         });
     }
 
-    public Task SetColorsAsync(string topColor, string bottomColor, bool bottomIsDark)
+    public Task SetColorsAsync(string topColor, string bottomColor, string pageColor, bool bottomIsDark)
     {
         return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
         {
-            // The page is visible only behind the system bars (the web view covers the rest),
-            // so its upper half colors the status bar and its lower half the navigation bar.
-            if (Application.Current?.Windows.FirstOrDefault()?.Page is { } page)
-            {
-                var top = Color.FromArgb(topColor);
-                var bottom = Color.FromArgb(bottomColor);
-                page.Background = new LinearGradientBrush(
-                    [new GradientStop(top, 0f), new GradientStop(top, 0.5f), new GradientStop(bottom, 0.5f), new GradientStop(bottom, 1f)],
-                    new Point(0, 0),
-                    new Point(0, 1));
-            }
+            _topColor = topColor;
+            _bottomColor = bottomColor;
+            _pageColor = pageColor;
+            ApplyColors();
 
 #if ANDROID
             var window = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window;
@@ -71,5 +72,24 @@ public class MauiSystemBarsService : ISystemBarsService
             controller.AppearanceLightNavigationBars = !bottomIsDark;
 #endif
         });
+    }
+
+    /// <summary>
+    /// The page is visible only behind the system bars (the web view covers the rest), so its
+    /// upper half colors the status bar and its lower half the navigation bar. In full screen
+    /// the place of the hidden bars (next to the camera) gets the color of the lyrics page.
+    /// </summary>
+    private void ApplyColors()
+    {
+        if (_topColor is null || _bottomColor is null || _pageColor is null ||
+            Application.Current?.Windows.FirstOrDefault()?.Page is not { } page)
+            return;
+
+        var top = Color.FromArgb(_hidden ? _pageColor : _topColor);
+        var bottom = Color.FromArgb(_hidden ? _pageColor : _bottomColor);
+        page.Background = new LinearGradientBrush(
+            [new GradientStop(top, 0f), new GradientStop(top, 0.5f), new GradientStop(bottom, 0.5f), new GradientStop(bottom, 1f)],
+            new Point(0, 0),
+            new Point(0, 1));
     }
 }

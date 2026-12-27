@@ -37,6 +37,8 @@
     </style>
     <script>
         window.eHarfaStartTime = Date.now();
+        // See html.eharfa-android in app.css.
+        if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("eharfa-android");
         // Safety net: never keep the start-up photo longer than 10 seconds.
         setTimeout(() => document.getElementById("startup-screen")?.remove(), 10000);
     </script>
