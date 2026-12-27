@@ -51,8 +51,27 @@ public class MauiPdfExportService : IPdfExportService
         var fileName = $"{ToSafeFileName(song.Title)}.pdf";
         var filePath = Path.Combine(FileSystem.Current.CacheDirectory, fileName);
 
+        DeleteOldPdfs();
+
         await File.WriteAllBytesAsync(filePath, pdfBytes);
         return filePath;
+    }
+
+    /// <summary>Removes the PDFs shared more than a day ago (newer ones may still be in use by the app they were sent to).</summary>
+    private static void DeleteOldPdfs()
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(FileSystem.Current.CacheDirectory, "*.pdf"))
+            {
+                if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddDays(-1))
+                    File.Delete(file);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine(ex.Message);
+        }
     }
 
     private static string NormalizeContent(string? content)

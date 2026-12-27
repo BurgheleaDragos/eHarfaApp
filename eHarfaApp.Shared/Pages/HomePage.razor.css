@@ -25,6 +25,16 @@
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Up / down is the phone's own scrolling; left / right is left to the app (without this
+   the web view takes the gesture over and the swipe between the two views never ends). */
+::deep .home-views,
+::deep .home-views .song-list,
+::deep .category-list {
+    touch-action: pan-y;
 }
 
 ::deep .home-view {
@@ -34,8 +44,12 @@
     min-height: 0;
 }
 
+/* The hidden view is moved off the screen, not removed with display: none: showing
+   thousands of rows again took the phone 2-3 seconds. */
 ::deep .home-view-hidden {
-    display: none;
+    position: absolute;
+    inset: 0;
+    transform: translateX(-200%);
 }
 
 ::deep .category-list {

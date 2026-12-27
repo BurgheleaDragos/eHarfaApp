@@ -1,6 +1,8 @@
+using System.Net;
 using eHarfaApp.Shared.DAL;
 using eHarfaApp.Shared.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using MudBlazor;
@@ -28,6 +30,9 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     [Inject]
     private IServiceProvider Services { get; set; } = null!;
 
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = null!;
+
     [Parameter]
     public string Id { get; set; } = string.Empty;
 
@@ -40,11 +45,40 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     private List<FavoriteList> _favoriteLists = [];
     private HashSet<int> _songListIds = [];
     private bool _isFullScreen;
+    private bool _creatingList;
+    private IDisposable? _backHandler;
     private double _fontSize = 1.0;
     private string ContentStyle => $"font-size:{_fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture)}rem;";
     private DotNetObjectReference<SongPage>? _dotNetRef;
     private MarkupString FormattedContent =>
         new(FormatSongContent(Song?.Content));
+
+    protected override void OnInitialized()
+    {
+        _backHandler = NavigationManager.RegisterLocationChangingHandler(OnLocationChangingAsync);
+    }
+
+    /// <summary>
+    /// Back (the phone's button or the arrow) first closes what is open over the song:
+    /// the lists sheet, the actions, the full screen. Only then it leaves the song.
+    /// </summary>
+    private async ValueTask OnLocationChangingAsync(LocationChangingContext context)
+    {
+        // A tap on a link (the bottom bar) always goes to that page.
+        if (context.IsNavigationIntercepted || !(_listsSheetOpen || _actionsOpen || _isFullScreen))
+            return;
+
+        context.PreventNavigation();
+
+        if (_listsSheetOpen)
+            CloseListsSheet();
+        else if (_actionsOpen)
+            CloseActions();
+        else
+            await SetFullScreenAsync(false);
+
+        StateHasChanged();
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -173,9 +207,11 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
     /// <summary>Makes a new list and puts this song in it.</summary>
     private async Task CreateListWithSongAsync()
     {
-        if (Song == null || string.IsNullOrWhiteSpace(_newListName))
+        if (Song == null || _creatingList || string.IsNullOrWhiteSpace(_newListName))
             return;
 
+        // Quick repeated taps make only one list.
+        _creatingList = true;
         try
         {
             var list = await SongService.CreateFavoriteListAsync(_newListName);
@@ -190,6 +226,10 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
         catch (Exception ex)
         {
             Snackbar.Add($"Lista nu a putut fi creată: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _creatingList = false;
         }
     }
 
@@ -287,6 +327,8 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _backHandler?.Dispose();
+
         // First the gestures: the next song may open while the system bars are coming back,
         // and its own gestures must not be the ones removed here.
         try
@@ -316,7 +358,8 @@ public partial class SongPage : ComponentBase, IAsyncDisposable
             return string.Empty;
         }
 
-        return NormalizeSongContent(content)
+        // The lyrics are plain text: any HTML in them is shown, never run.
+        return WebUtility.HtmlEncode(NormalizeSongContent(content))
             .Replace("\n", "<br />");
     }
 

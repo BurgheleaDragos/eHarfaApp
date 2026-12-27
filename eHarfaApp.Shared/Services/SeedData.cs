@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -49,15 +50,28 @@ internal static class SeedData
         return songs;
     }
 
-    private static List<InitialSongEntry> ReadInitialSongEntries()
+    /// <summary>Identifies the songs file and the categories of this version of the app.</summary>
+    public static string GetSongsVersion()
+    {
+        using var stream = OpenInitialSongs();
+        var categories = string.Join('|', CreateCategories().Select(category => $"{category.Id}:{category.Title}:{category.Icon}"));
+        return Convert.ToHexString(SHA256.HashData(stream))
+               + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(categories)));
+    }
+
+    private static Stream OpenInitialSongs()
     {
         var assembly = Assembly.GetExecutingAssembly();
         var resourceName = assembly.GetManifestResourceNames()
             .First(name => name.EndsWith(InitialSongsResourceName, StringComparison.Ordinal));
 
-        using var stream = assembly.GetManifestResourceStream(resourceName)
+        return assembly.GetManifestResourceStream(resourceName)
             ?? throw new InvalidOperationException($"Embedded resource '{resourceName}' not found.");
+    }
 
+    private static List<InitialSongEntry> ReadInitialSongEntries()
+    {
+        using var stream = OpenInitialSongs();
         var entries = JsonSerializer.Deserialize<List<InitialSongEntry>>(stream) ?? [];
 
         // The source file uses NFD-decomposed diacritics (e.g. "a" + combining circumflex),

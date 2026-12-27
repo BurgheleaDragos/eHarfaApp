@@ -156,7 +156,7 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         try
         {
             if (Services.GetService(typeof(ISystemBarsService)) is ISystemBarsService systemBars)
-                await systemBars.SetColorsAsync(HeaderColor, _isDarkMode ? NightSurface : DaySurface, _isDarkMode);
+                await systemBars.SetColorsAsync(HeaderColor, _isDarkMode ? NightSurface : DaySurface, _isDarkMode ? NightBackground : DayBackground, _isDarkMode);
         }
         catch (Exception ex)
         {

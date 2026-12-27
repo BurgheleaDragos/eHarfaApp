@@ -9,7 +9,7 @@
     <ItemGroup>
         <PackageReference Include="MudBlazor" Version="9.0.0-preview.1" />
         <ProjectReference Include="..\eHarfaApp.Web.Client\eHarfaApp.Web.Client.csproj"/>
-        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="9.0.9"/>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16"/>
     </ItemGroup>
 
     <ItemGroup Condition="'$(ApplicationEnvironment)'=='Debug'">

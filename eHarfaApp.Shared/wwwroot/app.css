@@ -70,7 +70,7 @@ html, body {
     color: var(--mud-palette-text-primary);
     font-family: var(--mud-typography-default-family);
     /* Follows the size from Settings, but always fits. */
-    font-size: clamp(13px, 0.9375rem, 17px);
+    font-size: calc(clamp(13px, 0.9375rem, 17px) * var(--label-fit, 1));
     font-weight: 600;
     letter-spacing: 0;
     line-height: 1.2;

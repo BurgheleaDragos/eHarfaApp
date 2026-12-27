@@ -1,5 +1,6 @@
 using eHarfaApp.Services;
 using eHarfaApp.Shared.Services;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 using SkiaSharp.Views.Maui.Controls.Hosting;
@@ -15,6 +16,16 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .UseSkiaSharp()
             .ConfigureFonts(fonts => { fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular"); });
+
+        // appsettings.json (e.g. the contact address) is packed inside the app.
+        var assembly = typeof(MauiProgram).Assembly;
+        var settingsName = assembly.GetManifestResourceNames()
+            .FirstOrDefault(name => name.EndsWith(".appsettings.json", StringComparison.OrdinalIgnoreCase));
+        if (settingsName is not null)
+        {
+            using var settingsStream = assembly.GetManifestResourceStream(settingsName)!;
+            builder.Configuration.AddJsonStream(settingsStream);
+        }
 
         builder.Services.AddSingleton<IFormFactor, FormFactor>();
         builder.Services.AddSingleton<SqliteDatabase>();

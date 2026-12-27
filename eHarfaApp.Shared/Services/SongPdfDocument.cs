@@ -162,6 +162,7 @@ public static class SongPdfDocument
         var previousWasEmpty = true;
 
         var inChorusBlock = false;
+        var inRepeatBlock = false; // "/: ... :/" ends at ":/", not at the next verse
 
         foreach (var paragraph in paragraphs)
         {
@@ -182,6 +183,7 @@ public static class SongPdfDocument
             if (startsChorus)
             {
                 inChorusBlock = true;
+                inRepeatBlock = paragraph.TrimStart().StartsWith("/:", StringComparison.Ordinal);
             }
             else if (startsNewVerse)
             {
@@ -219,6 +221,12 @@ public static class SongPdfDocument
             if (currentLine.Length > 0)
             {
                 wrapped.Add(new PdfLine(currentLine.ToString(), lineKind, LyricsLineHeight, BlockSpacing));
+            }
+
+            if (inRepeatBlock && paragraph.Contains(":/", StringComparison.Ordinal))
+            {
+                inChorusBlock = false;
+                inRepeatBlock = false;
             }
 
             previousWasEmpty = false;

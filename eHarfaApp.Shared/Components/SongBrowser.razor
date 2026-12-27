@@ -20,10 +20,11 @@
             Class="@(_showAdvancedSearch || HasCustomSearchOptions ? "search-options-button active" : "search-options-button")"
             aria-label="Căutare avansată"
             title="Căutare avansată"
+            aria-expanded="@(_showAdvancedSearch ? "true" : "false")"
             OnClick="ToggleAdvancedSearch" />
     </div>
     <MudCollapse Expanded="_showAdvancedSearch" Class="advanced-search-collapse">
-        <div class="advanced-search">
+        <div class="advanced-search" inert="@(!_showAdvancedSearch)">
             <MudCheckBox
                 T="bool"
                 Value="SearchOptions.SearchInLyrics"
@@ -71,7 +72,11 @@
         @if (_isLoaded && Songs.Count == 0)
         {
             <div class="song-list-empty mud-typography mud-typography-body1">
-                @if (!string.IsNullOrWhiteSpace(Search))
+                @if (_loadFailed)
+                {
+                    <text>Cântările nu au putut fi încărcate. Închide aplicația și deschide-o din nou.</text>
+                }
+                else if (!string.IsNullOrWhiteSpace(Search))
                 {
                     <text>Nicio cântare găsită.</text>
                 }

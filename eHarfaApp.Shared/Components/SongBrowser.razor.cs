@@ -56,6 +56,11 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
     // back to the top.
     private bool _scrollToTopPending;
 
+    // Where the list was before a song was opened: restored after the first load.
+    private ListPosition? _positionToRestore;
+    private bool _openingSong;
+    private bool _loadFailed;
+
     private List<Song> Songs { get; set; } = [];
 
     private string Search
@@ -84,6 +89,7 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
         _loadedListKey = ListKey;
         // Restore the last search of this list (e.g. after opening a song and coming back).
         _search = HomeState.GetSearchText(ListKey);
+        _positionToRestore = HomeState.TakeListPosition(ListKey);
         await LoadSongsAsync();
     }
 
@@ -132,7 +138,9 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
 
                 Songs = songs;
                 _isLoaded = true;
-                _renderedRowCount = InitialRowCount;
+                _loadFailed = false;
+                // Coming back from a song: enough rows to show the same place at once.
+                _renderedRowCount = InitialRowCount + (_positionToRestore?.Row ?? 0);
                 _scrollToTopPending = true;
                 StateHasChanged();
             });
@@ -140,6 +148,15 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
         catch (Exception ex)
         {
             Console.WriteLine(ex.Message);
+            await InvokeAsync(() =>
+            {
+                if (loadVersion != Volatile.Read(ref _loadVersion))
+                    return;
+
+                _loadFailed = true;
+                _isLoaded = true;
+                StateHasChanged();
+            });
         }
     }
 
@@ -178,10 +195,25 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
             : LoadSongsAsync();
     }
 
-    private void SelectSong(string? songId)
+    private async Task SelectSong(string? songId)
     {
-        if (string.IsNullOrEmpty(songId))
+        // A quick second tap must not open the song twice.
+        if (string.IsNullOrEmpty(songId) || _openingSong)
             return;
+
+        _openingSong = true;
+
+        try
+        {
+            var position = await JS.InvokeAsync<ListPosition?>("eHarfa.getListPosition", _listElement);
+            if (position is not null)
+                HomeState.SaveListPosition(ListKey, position);
+        }
+        catch (Exception ex)
+        {
+            // Only the position is lost; the song still opens.
+            Console.WriteLine(ex.Message);
+        }
 
         NavigationManager.NavigateTo(RoutingLinks.GetSongPageLink(songId));
     }
@@ -199,7 +231,9 @@ public partial class SongBrowser : ComponentBase, IAsyncDisposable
             if (_scrollToTopPending)
             {
                 _scrollToTopPending = false;
-                await JS.InvokeVoidAsync("eHarfa.resetListPaging", _listElement);
+                var position = _positionToRestore;
+                _positionToRestore = null;
+                await JS.InvokeVoidAsync("eHarfa.resetListPaging", _listElement, position);
             }
         }
         catch (JSDisconnectedException)

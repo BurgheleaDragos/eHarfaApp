@@ -67,10 +67,36 @@ window.eHarfa.initListPaging = (listElement, dotNetRef) => {
     restartFill();
 };
 
-// New results: back to the top of the list, then render the rest in the background.
-window.eHarfa.resetListPaging = (listElement) => {
+// The first visible row and how much of it is scrolled out ({ row, offset }), so the
+// list can be shown at the same place after a song was opened.
+window.eHarfa.getListPosition = (listElement) => {
+    const rows = listElement?.getElementsByClassName("song-item");
+    if (!rows?.length) return null;
+
+    const top = listElement.getBoundingClientRect().top;
+    let low = 0;
+    let high = rows.length - 1;
+    while (low < high) {
+        const middle = (low + high) >> 1;
+        if (rows[middle].getBoundingClientRect().bottom > top) high = middle;
+        else low = middle + 1;
+    }
+
+    return { row: low, offset: top - rows[low].getBoundingClientRect().top };
+};
+
+// New results: back to the top of the list (or to the remembered position, when coming
+// back from a song), then render the rest in the background.
+window.eHarfa.resetListPaging = (listElement, position) => {
     if (!listElement) return;
+
+    const row = position && listElement.getElementsByClassName("song-item")[position.row];
     listElement.scrollTop = 0;
+    if (row) {
+        listElement.scrollTop = row.getBoundingClientRect().top
+            - listElement.getBoundingClientRect().top + position.offset;
+    }
+
     listElement.__eHarfaPaging?.restart();
 };
 
