@@ -53,6 +53,15 @@
     min-width: 0;
 }
 
+.settings-contact-link {
+    color: var(--mud-palette-primary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 /* When the longest word of the label does not fit, the - / + buttons go below it. */
 .font-size-row {
     flex-wrap: wrap;

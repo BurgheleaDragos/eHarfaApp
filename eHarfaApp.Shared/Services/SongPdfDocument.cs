@@ -10,16 +10,15 @@ public static class SongPdfDocument
     private const float PageHeight = 842f;
     private const float Margin = 50f;
     private const float ScaleFontSize = 11f;
-    private const float LyricsFontSize = 12f;
-    private const float LyricsLineHeight = 18f;
+    private const float LyricsFontSize = 14f;
+    private const float LyricsLineHeight = 17f;
     private const float LyricsIndent = 18f;
     private const float ChorusIndent = 34f;
-    // The page starts with the small "eHarfa" caption and the scale on the right
-    // (no big title), then a line, then the lyrics.
+    // Keep the original header and footer layout while tightening the lyric spacing.
     private const float HeaderHeight = 52f;
     private const float FooterHeight = 28f;
-    private const float BlockSpacing = 6f;
-    private const float SectionSpacing = 14f;
+    private const float BlockSpacing = 2f;
+    private const float SectionSpacing = 10f;
     private const string HeaderCaption = "eHarfa";
 
     public static byte[] Generate(Song song)
