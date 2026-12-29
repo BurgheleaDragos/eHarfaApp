@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 
     <PropertyGroup>
-        <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
-        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+        <TargetFrameworks>net11.0-android;net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+        <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
         <!-- Uncomment to also build the tizen app. You will need to install tizen by following this: https://github.com/Samsung/Tizen.NET -->
         <!-- <TargetFrameworks>$(TargetFrameworks);net9.0-tizen</TargetFrameworks> -->
 
@@ -25,7 +25,7 @@
         <ApplicationTitle>eHarfa</ApplicationTitle>
 
         <!-- App Identifier -->
-        <ApplicationId>com.companyname.eharfaapp</ApplicationId>
+        <ApplicationId>com.eharfa.app</ApplicationId>
 
         <!-- Versions -->
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
@@ -66,13 +66,13 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="hammerjs" Version="2.0.6" />
-        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)"/>
-        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16"/>
-        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16"/>
-        <PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="3.119.2" />
-        <PackageReference Include="MudBlazor" Version="9.0.0-preview.1" />
+        <PackageReference Include="hammerjs" />
+        <PackageReference Include="Microsoft.Maui.Controls" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+        <PackageReference Include="SkiaSharp.Views.Maui.Controls" />
+        <PackageReference Include="MudBlazor" />
     </ItemGroup>
 
     <ItemGroup>
