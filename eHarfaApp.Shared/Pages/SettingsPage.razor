@@ -73,8 +73,9 @@
         <div class="settings-card settings-card-row">
             <span class="settings-icon"><MudIcon Icon="@Icons.Material.Rounded.MailOutline" /></span>
             <div class="settings-contact">
-                <span class="settings-label mud-typography">Contact</span>
-                <MudText Typo="Typo.body2" Class="settings-hint" Style="word-break: break-word;">@_settings?.Contact</MudText>
+                <span class="settings-label mud-typography">Contact și suport</span>
+                <MudText Typo="Typo.body2" Class="settings-hint">Ai o întrebare sau o problemă? Scrie-ne.</MudText>
+                <a class="settings-contact-link" href="@($"mailto:{_settings?.Contact}?subject=Ajutor%20eHarfa")">@_settings?.Contact</a>
             </div>
         </div>
     </div>
